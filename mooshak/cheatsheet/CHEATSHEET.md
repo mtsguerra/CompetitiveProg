@@ -2,7 +2,7 @@
 
 **Sumário:** `0` Estratégia · `1` Meu esqueleto + IO · `2` Pista → técnica · `3` DP I · `4` DP II · `5` Grafos I · `6` Grafos II · `7` Complexidades · `8` Bugs
 
-**Meu estilo (tirado dos ex21–ex41):** `class exNN`, `StreamTokenizer` (números) ou `BufferedReader`+`StringTokenizer` (linhas/grid/strings),
+**Meu estilo (tirado dos ex21–ex41 e do repositório DAA: lista5/lista6/preprova2):** `class exNN`, **só `BufferedReader` + `StringTokenizer`** (1 linha = 1 tokenizer; helper `ni()` se o input quebra linha),
 `PrintWriter out` + `out.close()`, DP **top-down** (`aux/rec/solve` estático recebendo `dp` por parâmetro, `dp` cheio de `-1`),
 BFS com `ArrayDeque<int[]>`, e um Javadoc `/** ideia ... Time O(..) Space O(..) */` em cima do `main`.
 Os arquivos `exNN` entre parênteses = onde já resolvi algo igual (olhe lá primeiro).
@@ -18,7 +18,7 @@ Os arquivos `exNN` entre parênteses = onde já resolvi algo igual (olhe lá pri
 
 ---
 
-## 1. Meu esqueleto + IO
+## 1. Meu esqueleto + IO (só BufferedReader)
 ```text
 import java.io.*;
 import java.util.*;
@@ -29,21 +29,31 @@ class exNN {
      * Time: O(...)  Space: O(...)
      */
     public static void main(String[] args) throws IOException {
-        StreamTokenizer in = new StreamTokenizer(new BufferedReader(new InputStreamReader(System.in)));
+        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
         PrintWriter out = new PrintWriter(System.out);
-        in.nextToken(); int cases = (int) in.nval;
-        for (int z = 0; z < cases; z++) {
-            in.nextToken(); int n = (int) in.nval;
-            // ...
-            out.println(ans);
+        StringTokenizer st = new StringTokenizer(br.readLine());     // 1 linha = 1 tokenizer (ex34, ex35, ex40)
+        int n = Integer.parseInt(st.nextToken());
+        int m = Integer.parseInt(st.nextToken());
+        for (int i = 0; i < m; i++) {
+            st = new StringTokenizer(br.readLine());
+            int a = Integer.parseInt(st.nextToken());
+            int b = Integer.parseInt(st.nextToken());
         }
+        String line = br.readLine();                                 // grid / string: charAt(j)  (ex34, ex40)
+        out.println(ans);
         out.close();
     }
 }
-// Linhas/grid/strings com espaço: BufferedReader br + StringTokenizer st = new StringTokenizer(br.readLine()); st.nextToken()  (ex34, ex35, ex40)
-// StreamTokenizer: números viram double (ok até ~9e15). Palavras: in.nextToken(); String s = in.sval;  (ex29, ex24).
-//   NÃO use para linhas de grid com '#' '.' (ele trata '#' como token estranho) -> BufferedReader.
-// Recursão muito funda (>~1e4 níveis, DFS em 1e5 nós): rodar solve() dentro de new Thread(null, runnable, "s", 1<<28).
+```
+**Se o input pode quebrar linha no meio / ter linha em branco** (readLine devolve `""` ou `null` -> NPE), use o leitor por tokens:
+```java
+static BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
+static StringTokenizer st;
+static String next() throws IOException { while (st == null || !st.hasMoreTokens()) st = new StringTokenizer(br.readLine()); return st.nextToken(); }
+static int ni() throws IOException { return Integer.parseInt(next()); }
+static long nl() throws IOException { return Long.parseLong(next()); }
+// Ler até EOF: String s; while ((s = br.readLine()) != null) { ... }.  Muitos casos: int cases = ni(); for (...)
+// Recursão muito funda (>~1e4 níveis, DFS em 1e5 nós): rodar tudo dentro de new Thread(null, () -> {...}, "s", 1 << 28).
 ```
 ```java
 static final long MOD = 1_000_000_007L;
@@ -51,7 +61,7 @@ static long pw(long b, long e, long m) { long r = 1; b %= m; while (e > 0) { if 
 static long gcd(long a, long b) { return b == 0 ? a : gcd(b, a % b); }
 static int[] dx = {1, -1, 0, 0}, dy = {0, 0, 1, -1};     // 4 direções (em vez do switch gigante do ex34)
 ```
-**Constantes:** `long INF = Long.MAX_VALUE / 4` (soma sem estourar). `Integer.MAX_VALUE` só se nunca somar nele.
+**Constantes:** `long INF = Long.MAX_VALUE / 4` (soma sem estourar). `Integer.MAX_VALUE` só se nunca somar nele (no DAA você usa `Integer.MAX_VALUE` nas distâncias: ok em `int` se testar antes de somar).
 
 ---
 
@@ -245,6 +255,76 @@ static int longest(int u, ArrayList<Integer>[] dag, int[] memoD) {
 
 ## 5. Grafos I
 
+### 5.0 CONSTRUÇÃO DE GRAFOS (como faço no DAA: classe `Edge` + `List<Edge>[] graph` + `addEdge`)
+Padrão do DAA (preA5, preD4, preC2, preB6): **nós 1..n**, `graph = new ArrayList[n+1]`, laço `for i=1..n graph[i] = new ArrayList<>()`,
+uma classe pequena para a aresta, e **não-dirigido = adicionar nos dois sentidos**. (Se o enunciado é 0-based, subtraia 1 ao ler, como no exB5.)
+As classes podem ficar fora da classe principal tirando o `static`; renomeie se o nome colidir.
+
+```java
+// ---- classes de aresta (escolha a que o problema pede) ----
+static class Edge  { int to, weight; Edge(int to, int weight) { this.to = to; this.weight = weight; } }          // lista de adjacência ponderada (preD4, preA5)
+static class Edge3 implements Comparable<Edge3> {                                                                 // lista de ARESTAS (Kruskal exB5, Bellman)
+    int u, v, weight; Edge3(int u, int v, int weight) { this.u = u; this.v = v; this.weight = weight; }
+    public int compareTo(Edge3 o) { return Integer.compare(this.weight, o.weight); }                              // exB5 usa o.weight vs this.weight (decrescente = árvore MÁXIMA)
+}
+static class FEdge { int to, rev, cap; FEdge(int to, int rev, int cap) { this.to = to; this.rev = rev; this.cap = cap; } }   // fluxo (exC6, preC6)
+
+// ---- (A) SEM peso: dirigido ou não (preC2, ex39) ----
+@SuppressWarnings("unchecked")
+static List<Integer>[] readGraph(BufferedReader br, int n, int m, boolean directed) throws IOException {
+    List<Integer>[] graph = new ArrayList[n + 1];
+    for (int i = 1; i <= n; i++) graph[i] = new ArrayList<>();
+    for (int i = 0; i < m; i++) {
+        StringTokenizer st = new StringTokenizer(br.readLine());
+        int from = Integer.parseInt(st.nextToken()), to = Integer.parseInt(st.nextToken());
+        graph[from].add(to);
+        if (!directed) graph[to].add(from);
+    }
+    return graph;
+}
+
+// ---- (B) COM peso (preD4, preA5, preA4) ----
+@SuppressWarnings("unchecked")
+static List<Edge>[] readWeighted(BufferedReader br, int n, int m, boolean directed) throws IOException {
+    List<Edge>[] graph = new ArrayList[n + 1];
+    for (int i = 1; i <= n; i++) graph[i] = new ArrayList<>();
+    for (int i = 0; i < m; i++) {
+        StringTokenizer st = new StringTokenizer(br.readLine());
+        int from = Integer.parseInt(st.nextToken()), to = Integer.parseInt(st.nextToken()), w = Integer.parseInt(st.nextToken());
+        graph[from].add(new Edge(to, w));
+        if (!directed) graph[to].add(new Edge(from, w));
+    }
+    return graph;
+}
+
+// ---- (C) lista de arestas (Kruskal / Bellman-Ford / Floyd) — exB5 ----
+static Edge3[] readEdges(BufferedReader br, int m) throws IOException {
+    Edge3[] edges = new Edge3[m];
+    for (int i = 0; i < m; i++) {
+        StringTokenizer st = new StringTokenizer(br.readLine());
+        edges[i] = new Edge3(Integer.parseInt(st.nextToken()), Integer.parseInt(st.nextToken()), Integer.parseInt(st.nextToken()));   // exB5 fazia -1 em u e v (0-based)
+    }
+    return edges;
+}
+
+// ---- (D) FLUXO: aresta + reversa com índice 'rev' (exC6, preC6, preB6) ----
+@SuppressWarnings("unchecked")
+static List<FEdge>[] newFlowGraph(int nNodes) { List<FEdge>[] graph = new ArrayList[nNodes]; for (int i = 0; i < nNodes; i++) graph[i] = new ArrayList<>(); return graph; }
+static void addEdge(List<FEdge>[] graph, int from, int to, int cap) {
+    graph[from].add(new FEdge(to, graph[to].size(), cap));
+    graph[to].add(new FEdge(from, graph[from].size() - 1, 0));      // reversa com cap 0 (dirigido). Não-dirigido (preB6): cap também = cap
+}
+// Bipartido (exC6 / Book Club): pessoas 0..p-1, livros p..2p-1, source = 2p, sink = 2p+1  (nNodes = 2p+2)
+//   addEdge(g, source, i, 1); addEdge(g, p+j, sink, 1); para cada par (pessoa, livro): addEdge(g, pessoa, livro+p, 1);  flow == p ? "YES" : "NO"
+```
+**Outros jeitos de "construir" (sem lista de adjacência):**
+- **Grid = o próprio grafo** (ex34, ex40): vizinhos por `dx/dy`, sem construir nada.
+- **Estado = nó** (ex41): `HashMap<String,String> visited`; vizinhos são as operações aplicadas ao estado.
+- **Letras = nós** (ex39): `HashMap<Character,HashSet<Character>>` ou `List<Integer>[26]` com `c - 'A'`; `HashSet` evita aresta duplicada (conta in-degree 1x).
+- **Nó dividido** (capacidade no nó / estado extra): nó `u` vira `u` e `u+n` (in/out) com aresta `in->out`.
+- **Pesos a partir de restrições** (exC5): `Map<Integer,Map<Integer,Aresta>>` deixa sobrescrever aresta (u,v) com `put`. Com `List`, guarde só a melhor.
+- **Aresta com id** (pontes): `graph[a].add(new int[]{b, i}); graph[b].add(new int[]{a, i});`
+
 ### BFS em grid (multi-source) — ex40 (Ash Cloud) e ex34
 ```java
 // Fontes todas na fila com dist 0 (ex40: células de fumaça). visited marcado AO ENFILEIRAR. Time O(R*C) Space O(R*C)
@@ -261,8 +341,22 @@ static int[][] bfsGrid(char[][] g, ArrayDeque<int[]> q /* já com as fontes */) 
     }
     return d;
 }
-// ex34: BFS que só anda em '#' (terra) pintando visited=false e guardando a linha mais longe por coluna.
-// 0-1 BFS: deque; aresta peso 0 -> addFirst, peso 1 -> addLast.   Slash Maze: cada célula vira 2 triângulos / expanda em 3x3.
+// 0-1 BFS: deque; peso 0 -> addFirst, peso 1 -> addLast.   Slash Maze: cada célula vira 2 triângulos / expanda em 3x3.
+```
+
+### BFS em grafo com limite de profundidade — preC2 (nº de nós a distância ≤ maxDistance)
+```java
+static int bfsDepth(List<Integer>[] graph, int origin, int maxDistance) {
+    int count = 0; boolean[] visited = new boolean[graph.length];
+    Queue<Integer> q = new LinkedList<>(), depth = new LinkedList<>();     // 2 filas paralelas, como no preC2
+    q.add(origin); depth.add(0); visited[origin] = true;
+    while (!q.isEmpty()) {
+        int node = q.poll(), dep = depth.poll();
+        if (dep == maxDistance) continue;
+        for (int next : graph[node]) if (!visited[next]) { visited[next] = true; q.add(next); depth.add(dep + 1); count++; }
+    }
+    return count;
+}
 ```
 
 ### BFS em estados — ex41 (Magic Squares: string do estado, `HashMap<String,String>` guarda o caminho)
@@ -274,38 +368,38 @@ static int[][] bfsGrid(char[][] g, ArrayDeque<int[]> q /* já com as fontes */) 
 
 ### Ordenação topológica (Kahn) — ex39 (Rare Order)
 ```java
-// ex39: compara palavras consecutivas; 1º char diferente -> aresta. Time O(V+E). ABAIXO: versão em arrays, com PQ p/ lexicográfico.
-static int[] topo(ArrayList<Integer>[] g, int n) {          // devolve null se tem ciclo
-    int[] in = new int[n]; for (int u = 0; u < n; u++) for (int v : g[u]) in[v]++;
+// ex39: compara palavras consecutivas; 1º char diferente -> aresta. Time O(V+E). graph nós 1..n (como no 5.0A). PQ => lexicográfico.
+static int[] topo(List<Integer>[] graph, int n) {          // devolve null se tem ciclo
+    int[] in = new int[n + 1]; for (int u = 1; u <= n; u++) for (int v : graph[u]) in[v]++;
     PriorityQueue<Integer> pq = new PriorityQueue<>();      // troque por ArrayDeque se qualquer ordem serve
-    for (int i = 0; i < n; i++) if (in[i] == 0) pq.add(i);
+    for (int i = 1; i <= n; i++) if (in[i] == 0) pq.add(i);
     int[] ord = new int[n]; int k = 0;
-    while (!pq.isEmpty()) { int u = pq.poll(); ord[k++] = u; for (int v : g[u]) if (--in[v] == 0) pq.add(v); }
+    while (!pq.isEmpty()) { int u = pq.poll(); ord[k++] = u; for (int v : graph[u]) if (--in[v] == 0) pq.add(v); }
     return k == n ? ord : null;
 }
-// Rare Order: só letras presentes; se palavra A é prefixo de B (A antes) ok; se B é prefixo de A -> inválido. HashSet<Character> evita aresta dupla (conta in-degree 1x).
+// Rare Order: só letras presentes; se B é prefixo de A (A antes de B) -> inválido. HashSet evita aresta dupla.
 ```
 
 ### SCC (Tarjan) — Coin Collector
 ```java
-static int[] idx, low, comp; static boolean[] on; static int timer, nc; static ArrayDeque<Integer> stk = new ArrayDeque<>(); static ArrayList<Integer>[] adj;
+static int[] idx, low, comp; static boolean[] on; static int timer, nc; static ArrayDeque<Integer> stk = new ArrayDeque<>(); static List<Integer>[] graphS;
 static void tarjan(int u) {
     idx[u] = low[u] = ++timer; stk.push(u); on[u] = true;
-    for (int v : adj[u]) { if (idx[v] == 0) { tarjan(v); low[u] = Math.min(low[u], low[v]); } else if (on[v]) low[u] = Math.min(low[u], idx[v]); }
+    for (int v : graphS[u]) { if (idx[v] == 0) { tarjan(v); low[u] = Math.min(low[u], low[v]); } else if (on[v]) low[u] = Math.min(low[u], idx[v]); }
     if (low[u] == idx[u]) { int v; do { v = stk.pop(); on[v] = false; comp[v] = nc; } while (v != u); nc++; }
 }
-// init: idx=new int[n+1]; low=new int[n+1]; comp=new int[n+1]; on=new boolean[n+1]; for u: if (idx[u]==0) tarjan(u);
+// init: graphS = readGraph(br,n,m,true); idx=new int[n+1]; low=new int[n+1]; comp=new int[n+1]; on=new boolean[n+1]; for u=1..n: if (idx[u]==0) tarjan(u);
 // comp sai em ORDEM TOPOLÓGICA REVERSA (comp 0 = sumidouro): aresta u->v entre comps => comp[u] > comp[v].
-// Coin Collector (pegar moedas de menor "qualidade"?): leia o enunciado; padrão = condensar e contar comps com in-degree 0 (+ valor mínimo de cada).
+// Coin Collector: leia o enunciado; padrão = condensar e contar comps com in-degree 0 (+ valor mínimo de cada).
 ```
 
 ### Pontes e articulações (com id da aresta p/ multi-arestas)
 ```java
-static int[] tin, lowb; static int tm; static ArrayList<int[]>[] ga;      // ga[u] = {v, idAresta}
+static int[] tin, lowb; static int tm; static List<int[]>[] gb;           // gb[u] = {v, idAresta}
 static boolean[] bridge, art;                                             // bridge[id], art[u]
 static void dfsB(int u, int pe) {
     tin[u] = lowb[u] = ++tm; int ch = 0;
-    for (int[] e : ga[u]) {
+    for (int[] e : gb[u]) {
         int v = e[0]; if (e[1] == pe) continue;
         if (tin[v] != 0) lowb[u] = Math.min(lowb[u], tin[v]);
         else { dfsB(v, e[1]); lowb[u] = Math.min(lowb[u], lowb[v]); ch++;
@@ -320,51 +414,73 @@ static void dfsB(int u, int pe) {
 ### Euler (Hierholzer iterativo, DIRIGIDO)
 ```java
 // Ciclo: in==out em todos e conexo. Caminho: 1 nó out-in=1 (início), 1 nó in-out=1 (fim). Não-dirigido: graus pares / exatamente 2 ímpares + marcar aresta por id.
-static ArrayList<Integer> euler(int s, ArrayList<Integer>[] a) {
-    int[] ptr = new int[a.length]; ArrayList<Integer> path = new ArrayList<>(); ArrayDeque<Integer> st = new ArrayDeque<>();
-    st.push(s);
-    while (!st.isEmpty()) { int u = st.peek(); if (ptr[u] < a[u].size()) st.push(a[u].get(ptr[u]++)); else { path.add(u); st.pop(); } }
+static ArrayList<Integer> euler(int s, List<Integer>[] a) {
+    int[] ptr = new int[a.length]; ArrayList<Integer> path = new ArrayList<>(); ArrayDeque<Integer> stack = new ArrayDeque<>();
+    stack.push(s);
+    while (!stack.isEmpty()) { int u = stack.peek(); if (ptr[u] < a[u].size()) stack.push(a[u].get(ptr[u]++)); else { path.add(u); stack.pop(); } }
     Collections.reverse(path); return path;          // válido se path.size() == m + 1
 }
 ```
-**Dicas:** grafo `ArrayList<Integer>[] g = new ArrayList[n+1]; for i: g[i] = new ArrayList<>();` (precisa `@SuppressWarnings("unchecked")`, só warning). Componentes: `for u: if (!vis[u]) dfs(u)`.
+**Dicas:** componentes: `for u: if (!visited[u]) dfs(u)`. Teste `graph[i] != null` se algum nó 0 não foi inicializado (laço começa em 1).
 
 ---
 
 ## 6. Grafos II
 
-### Dijkstra (pesos ≥ 0). Time O((V+E) log V) Space O(V+E)
+### Dijkstra — meu padrão do preD4 (nós 1..n, `List<Edge>[]`). Time O((V+E) log V) Space O(V+E)
 ```java
-static ArrayList<int[]>[] g;      // g[u] = {v, w}
-static long[] dijkstra(int s, int n) {
-    long INF = Long.MAX_VALUE / 4; long[] d = new long[n + 1]; Arrays.fill(d, INF); d[s] = 0;
-    PriorityQueue<long[]> pq = new PriorityQueue<>((a, b) -> Long.compare(a[0], b[0])); pq.add(new long[]{0, s});
+static int[] dijkstra(List<Edge>[] graph, int start, int n) {
+    int[] dist = new int[n + 1]; Arrays.fill(dist, Integer.MAX_VALUE); dist[start] = 0;
+    PriorityQueue<Edge> pq = new PriorityQueue<>(Comparator.comparingInt(e -> e.weight));   // Edge(to, distânciaAcumulada)
+    pq.offer(new Edge(start, 0));
     while (!pq.isEmpty()) {
-        long[] c = pq.poll(); int u = (int) c[1]; if (c[0] > d[u]) continue;
-        for (int[] e : g[u]) if (d[u] + e[1] < d[e[0]]) { d[e[0]] = d[u] + e[1]; pq.add(new long[]{d[e[0]], e[0]}); }
+        Edge current = pq.poll(); int node = current.to; int distance = current.weight;
+        if (distance > dist[node]) continue;
+        for (Edge nb : graph[node]) {
+            int newDist = distance + nb.weight;
+            if (newDist < dist[nb.to]) { dist[nb.to] = newDist; pq.offer(new Edge(nb.to, newDist)); }
+        }
     }
-    return d;
+    return dist;
 }
-// Nunca com pesos negativos. Dist "até t": grafo invertido. Estado extra (Complicated Traffic): nó = u*K + estado, ou "esperar até abrir" ao relaxar.
-// Contar caminhos mínimos: cnt[s]=1; ao achar d[u]+w == d[v] faz cnt[v]+=cnt[u] (mod), ao achar menor: cnt[v]=cnt[u].
+// Pesos/distâncias grandes -> troque int por long (inclusive Edge.weight). Nunca com pesos negativos.
+// Dist "até t" a partir de todos: grafo INVERTIDO (addEdge(to,from)).
+```
+
+### Variante "caminho de maior gargalo" — exA5 / preA5 / exC5 (maximizar o mínimo da aresta)
+```java
+// PQ máxima. best[v] = maior capacidade mínima do caminho até v. Só segue se >= minElements (ex: lugares mínimos).
+static int[] widest(List<Edge>[] graph, int start, int n, int startCap, int minElements) {
+    int[] best = new int[n + 1]; Arrays.fill(best, Integer.MIN_VALUE); best[start] = startCap;
+    PriorityQueue<Edge> pq = new PriorityQueue<>((a, b) -> Integer.compare(b.weight, a.weight)); pq.offer(new Edge(start, startCap));
+    while (!pq.isEmpty()) {
+        Edge cur = pq.poll(); if (cur.weight < best[cur.to]) continue;
+        for (Edge nb : graph[cur.to]) {
+            int nw = Math.min(cur.weight, nb.weight); if (nw < minElements) continue;
+            if (nw > best[nb.to]) { best[nb.to] = nw; pq.offer(new Edge(nb.to, nw)); }
+        }
+    }
+    return best;
+}
+// Estado extra (Complicated Traffic): nó = u*K + estado, ou "esperar até abrir" ao relaxar.
+// Contar caminhos mínimos: cnt[s]=1; ao achar d[u]+w == d[v]: cnt[v]+=cnt[u] (mod); ao achar menor: cnt[v]=cnt[u].
 // President and Roads (CF 567E): d1 de s, d2 de t no grafo invertido, D=d1[t]. Aresta (u,v,w) em TODO caminho mínimo se
 //   d1[u]+w+d2[v]==D e cnt1[u]*cnt2[v]==cnt1[t] (confira com 2 mods). Senão custo p/ consertar: d1[u]+w+d2[v]-D+1 (só se < w).
 ```
 
-### Bellman-Ford com ciclo negativo alcançável (High Score: maximizar => negue os pesos)
+### Bellman-Ford com ciclo negativo alcançável (High Score: maximizar => negue os pesos). Time O(V·E)
 ```java
-// d[v]=NEG => ilimitado (alcança ciclo negativo). INF => inalcançável. Nós 0..n-1. Time O(V*E)
-static long[] bellman(int n, int m, int[] eu, int[] ev, long[] ew, int s) {
+// Usa a lista de ARESTAS (5.0C), nós 0..n-1 (ou aloque n+1 e use 1..n). d[v]=NEG => ilimitado. INF => inalcançável.
+static long[] bellman(int n, Edge3[] edges, int s) {
     long INF = Long.MAX_VALUE / 4, NEG = -INF; long[] d = new long[n]; Arrays.fill(d, INF); d[s] = 0;
-    for (int it = 0; it < 2 * n; it++) for (int i = 0; i < m; i++) {
-        int u = eu[i], v = ev[i]; if (d[u] == INF) continue;
+    for (int it = 0; it < 2 * n; it++) for (Edge3 e : edges) {
+        int u = e.u, v = e.v; if (d[u] == INF) continue;
         if (d[u] == NEG) d[v] = NEG;
-        else if (d[u] + ew[i] < d[v]) d[v] = it >= n - 1 ? NEG : d[u] + ew[i];
+        else if (d[u] + e.weight < d[v]) d[v] = it >= n - 1 ? NEG : d[u] + e.weight;
     }
     return d;
 }
-// High Score: max caminho 1->n; se d[n]==NEG (com pesos negados) => "infinito" (-1). Só conta ciclo que está num caminho s->...->n: o loop propaga NEG a partir de nós alcançáveis; confira d[n].
-// Ciclo negativo QUALQUER: d[]=0 em todos no início.
+// High Score: max caminho 1->n com pesos NEGADOS; d[n]==NEG => "infinito". Ciclo negativo QUALQUER: d[]=0 em todos no início.
 ```
 
 ### Floyd-Warshall. Time O(V^3)
@@ -376,50 +492,69 @@ static void floyd(long[][] d, int n) {      // d[i][i]=0; sem aresta = INF (Long
 // Fecho transitivo: r[i][j] |= r[i][k] && r[k][j].  Minimax: d[i][j] = min(d[i][j], max(d[i][k], d[k][j])).
 ```
 
-### DSU + Kruskal + Prim
+### Union-Find + Kruskal — meu exB5 (classe UnionFind com rank, Edge3 Comparable)
 ```java
-static int[] p;
-static int find(int x) { while (p[x] != x) { p[x] = p[p[x]]; x = p[x]; } return x; }
-static boolean union(int a, int b) { a = find(a); b = find(b); if (a == b) return false; p[a] = b; return true; }
-static long kruskal(int n, int[][] edges) {          // edges[i] = {w, u, v}. Time O(E log E)
-    p = new int[n + 1]; for (int i = 0; i <= n; i++) p[i] = i;
-    Arrays.sort(edges, (a, b) -> Integer.compare(a[0], b[0])); long sum = 0;
-    for (int[] e : edges) if (union(e[1], e[2])) sum += e[0];
-    return sum;
+static class UnionFind {
+    int[] parent, rank;
+    UnionFind(int n) { parent = new int[n]; rank = new int[n]; for (int i = 0; i < n; i++) parent[i] = i; }
+    int find(int x) { if (parent[x] != x) parent[x] = find(parent[x]); return parent[x]; }
+    boolean union(int x, int y) {
+        int rx = find(x), ry = find(y); if (rx == ry) return false;
+        if (rank[rx] < rank[ry]) parent[rx] = ry; else if (rank[ry] < rank[rx]) parent[ry] = rx; else { parent[ry] = rx; rank[rx]++; }
+        return true;
+    }
 }
-static long prim(ArrayList<int[]>[] gp, int n) {      // gp[u] = {v, w}, conexo, nós 1..n
+// Kruskal: Arrays.sort(edges) (compareTo crescente = MST mínima; exB5 usava decrescente = máxima). n nós 0..n-1. Time O(E log E)
+static long kruskal(int n, Edge3[] edges) {
+    Arrays.sort(edges); UnionFind uf = new UnionFind(n); long sum = 0; int count = 0;
+    for (Edge3 e : edges) if (uf.union(e.u, e.v)) { sum += e.weight; if (++count == n - 1) break; }
+    return count == n - 1 ? sum : -1;                // -1 = grafo desconexo ("impossivel" no exB5)
+}
+// Prim (graph = readWeighted, conexo, nós 1..n): PQ<Edge>(to, peso) por peso; ao tirar e não visitado: visited, soma += weight, e empurra os vizinhos.
+static long prim(List<Edge>[] graph, int n) {
     boolean[] vis = new boolean[n + 1]; long sum = 0;
-    PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) -> Integer.compare(a[1], b[1])); pq.add(new int[]{1, 0});
-    while (!pq.isEmpty()) { int[] c = pq.poll(); if (vis[c[0]]) continue; vis[c[0]] = true; sum += c[1]; for (int[] e : gp[c[0]]) if (!vis[e[0]]) pq.add(e); }
+    PriorityQueue<Edge> pq = new PriorityQueue<>(Comparator.comparingInt(e -> e.weight)); pq.offer(new Edge(1, 0));
+    while (!pq.isEmpty()) { Edge c = pq.poll(); if (vis[c.to]) continue; vis[c.to] = true; sum += c.weight; for (Edge e : graph[c.to]) if (!vis[e.to]) pq.offer(e); }
     return sum;
 }
 // Edges in MST (CF 160D): agrupe arestas por MESMO peso. Em cada grupo: find(u)==find(v) => "none". Senão, multigrafo entre componentes (find) só com as do grupo:
 //   PONTE nesse multigrafo => "any"; as demais => "at least one". Depois do grupo faça union de todas. (Pontes: seção 5, com id.)
 ```
 
-### Max flow — Dinic (Book Club). Time O(V^2 E); bipartido ~ O(E sqrt V)
+### Max flow — meu exC6 (classe MaxFlow com Dinic: bfs de níveis + dfs com ptr). Book Club ≈ exC6
 ```java
-static int[] head, nxt, to, lvl, itr; static long[] cap; static int ec;
-static void initFlow(int n, int maxE) { head = new int[n]; Arrays.fill(head, -1); nxt = new int[maxE * 2]; to = new int[maxE * 2]; cap = new long[maxE * 2]; lvl = new int[n]; itr = new int[n]; ec = 0; }
-static void addE(int u, int v, long c) { to[ec] = v; cap[ec] = c; nxt[ec] = head[u]; head[u] = ec++; to[ec] = u; cap[ec] = 0; nxt[ec] = head[v]; head[v] = ec++; }
-static boolean bfsF(int s, int t) {
-    Arrays.fill(lvl, -1); lvl[s] = 0; ArrayDeque<Integer> q = new ArrayDeque<>(); q.add(s);
-    while (!q.isEmpty()) { int u = q.poll(); for (int e = head[u]; e >= 0; e = nxt[e]) if (cap[e] > 0 && lvl[to[e]] < 0) { lvl[to[e]] = lvl[u] + 1; q.add(to[e]); } }
-    return lvl[t] >= 0;
+static class MaxFlow {
+    List<FEdge>[] graph; int[] level, ptr; int source, sink;
+    @SuppressWarnings("unchecked")
+    MaxFlow(int n, int source, int sink) { this.source = source; this.sink = sink; graph = new ArrayList[n]; for (int i = 0; i < n; i++) graph[i] = new ArrayList<>(); }
+    void addEdge(int from, int to, int cap) {
+        graph[from].add(new FEdge(to, graph[to].size(), cap));
+        graph[to].add(new FEdge(from, graph[from].size() - 1, 0));
+    }
+    boolean bfs() {
+        level = new int[graph.length]; Arrays.fill(level, -1);
+        Queue<Integer> q = new LinkedList<>(); q.add(source); level[source] = 0;
+        while (!q.isEmpty()) { int v = q.poll(); for (FEdge e : graph[v]) if (e.cap > 0 && level[e.to] == -1) { level[e.to] = level[v] + 1; q.add(e.to); } }
+        return level[sink] != -1;
+    }
+    int dfs(int v, int pushed) {
+        if (pushed == 0) return 0;
+        if (v == sink) return pushed;
+        for (; ptr[v] < graph[v].size(); ptr[v]++) {
+            FEdge e = graph[v].get(ptr[v]);
+            if (level[e.to] == level[v] + 1 && e.cap > 0) {
+                int tr = dfs(e.to, Math.min(pushed, e.cap));
+                if (tr > 0) { e.cap -= tr; graph[e.to].get(e.rev).cap += tr; return tr; }
+            }
+        }
+        return 0;
+    }
+    int getMaxFlow() { int flow = 0; while (bfs()) { ptr = new int[graph.length]; int pushed; while ((pushed = dfs(source, Integer.MAX_VALUE)) != 0) flow += pushed; } return flow; }
 }
-static long dfsF(int u, int t, long f) {
-    if (u == t) return f;
-    for (; itr[u] >= 0; itr[u] = nxt[itr[u]]) { int e = itr[u];
-        if (cap[e] > 0 && lvl[to[e]] == lvl[u] + 1) { long r = dfsF(to[e], t, Math.min(f, cap[e])); if (r > 0) { cap[e] -= r; cap[e ^ 1] += r; return r; } } }
-    return 0;
-}
-static long maxflow(int s, int t) {
-    long fl = 0; while (bfsF(s, t)) { System.arraycopy(head, 0, itr, 0, head.length); long f; while ((f = dfsF(s, t, Long.MAX_VALUE)) > 0) fl += f; } return fl;
-}
-// Uso: initFlow(N, M); addE(u,v,c); maxflow(S,T). Aresta e e e^1 = reversa.
-// BIPARTIDO: source->esquerda (1), esquerda->direita (1) por par válido, direita->sink (1). maxflow = emparelhamento máximo.
-// Capacidade em NÓS: divida u em in/out com aresta in->out de cap = capacidade. Corte mínimo = maxflow.
-// Book Club (leia!): se cada pessoa dá e recebe 1 livro => emparelhamento perfeito em grafo bipartido (out_i -> in_j); fluxo = n?
+// Uso (exC6): MaxFlow mf = new MaxFlow(2*p+2, 2*p, 2*p+1); mf.addEdge(...); mf.getMaxFlow() == p ? "YES" : "NO".
+// Mais simples (preC6/preB6): Ford-Fulkerson só com dfs(visited) e flow acumulado: O(F·E), ok para capacidades 1 e fluxo pequeno.
+// preB6 (nº de caminhos disjuntos em arestas, não-dirigido): addEdge nos dois sentidos com cap 1 e reversa também cap 1.
+// Capacidade em NÓS: nó u -> u (in) e u+n (out) com aresta in->out de cap = capacidade. Corte mínimo = maxflow.
 ```
 **Dicas:** arestas paralelas/laços permitidos? Distâncias estouram `int` → `long`. Não-dirigido = 2 arestas.
 
@@ -449,7 +584,7 @@ static long maxflow(int s, int t) {
 - Marcar `visited` ao ENFILEIRAR (não ao tirar) senão a BFS explode / repete.
 - `dp` não resetado entre casos de teste (`Arrays.fill(row,-1)` dentro do loop de casos, como no ex27/ex29/ex33).
 - Sentinela `-1` do memo que coincide com resposta válida.
-- StreamTokenizer: `in.nval` é `double`; strings com `#`/`.` usar `BufferedReader` (ex34/ex40/ex35).
+- `br.readLine()` devolve `null` no EOF e `""` em linha vazia → NPE / token faltando: use o helper `ni()` da seção 1 se não tiver certeza do formato.
 - Recursão funda → StackOverflow → Thread com stack grande.
 - Esquecer `out.close()` (saída some!). Imprima exatamente o formato (ex35: `"Case #k: ..."`).
 - Contagem mod: `% MOD` em toda soma/produto; subtração: `(x - y + MOD) % MOD`.

@@ -1,3 +1,5 @@
+import org.w3c.dom.Node;
+
 import java.io.*;
 import java.util.*;
 
@@ -7,6 +9,17 @@ class ex45{
     static String next() throws IOException {
         while (st == null || !st.hasMoreTokens()) st = new StringTokenizer(in.readLine());
         return st.nextToken();
+    }
+
+    static class Node{
+        int from;
+        int to;
+        int weight;
+        Node(int from, int to, int weight){
+            this.from = from;
+            this.to = to;
+            this.weight = weight;
+        }
     }
 
     public static void main(String[] args) throws IOException{
