@@ -21,7 +21,7 @@ class ex45{
     }
     static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms, ArrayList<Node> edges, boolean directed) {
         HashMap<Integer, ArrayList<Node>> graph = new HashMap<>();
-        for (int i = 0; i < nRooms; i++) graph.put(i, new ArrayList<>());            // salas 0..N-1
+        for (int i = 0; i < nRooms; i++) graph.put(i, new ArrayList<>());
         for (Node edge : edges) {
             graph.get(edge.from).add(edge);
             if (!directed) graph.get(edge.to).add(new Node(edge.to, edge.from, edge.weight));
@@ -30,15 +30,20 @@ class ex45{
     }
 
     /**
-     * It is a widest path problem (maximize the smallest velocity of the
-     * path), so I use a Dijkstra with a max priority queue, but the state is
-     * not only the room: it is (room, renovations used). For each road there
-     * are two options: pass without renovating (value = min(value, w)) or
-     * renovate it, if there are renovations left (value = min(value, 2w) and
-     * one more renovation used). best[room][used] keeps the best value known
-     * for that state, and the answer is the best value at the last room with
-     * any number of renovations used (at most K).
-     * Time: O((N*K + E*K) * log(N*K))   Space: O(N*K + E)
+     * This is a widest path problem, so I do a Dijkstra with a max priority
+     * queue, where the value of a path is the smallest velocity on it. The
+     * trick is that the state is not only the room, but also how many
+     * renovations I already used, so I keep best[room][used] with the best
+     * value found for each state. From each state I go through every road
+     * of the room in two ways, without renovating it (the new value is the
+     * min between the current value and the velocity) or, if there are still
+     * renovations left, renovating it (the new value is the min between the
+     * current value and the double of the velocity, using one more
+     * renovation). In the end the answer is the best value in the last room
+     * with any number of renovations used. It runs in
+     * O((N*K + E*K) * log(N*K)) time and uses O(N*K + E) space.
+     * @param args
+     * @throws IOException
      */
     public static void main(String[] args) throws IOException{
         int nNodes = Integer.parseInt(next());
@@ -54,23 +59,24 @@ class ex45{
         HashMap<Integer, ArrayList<Node>> graph = buildGraph(nNodes, edges, false);
 
         int[][] best = new int[nNodes][k + 1];
-        for (int[] row : best) Arrays.fill(row, Integer.MIN_VALUE);          // MIN = state not reached
-        best[0][0] = Integer.MAX_VALUE;                                      // no road used yet: min(MAX, w) = w
-        PriorityQueue<int[]> queue = new PriorityQueue<>((a, b) -> Integer.compare(b[0], a[0]));   // {value, room, used}
+        for (int[] row : best) Arrays.fill(row, Integer.MIN_VALUE);
+        best[0][0] = Integer.MAX_VALUE;
+        PriorityQueue<int[]> queue =
+                new PriorityQueue<>((a, b) -> Integer.compare(b[0], a[0]));
         queue.add(new int[]{Integer.MAX_VALUE, 0, 0});
         while (!queue.isEmpty()) {
             int[] current = queue.poll();
             int value = current[0];
             int node = current[1];
             int used = current[2];
-            if (value < best[node][used]) continue;                          // old entry
+            if (value < best[node][used]) continue;
             for (Node neighbor : graph.get(node)) {
-                int keep = Math.min(value, neighbor.weight);                 // without renovating
+                int keep = Math.min(value, neighbor.weight);
                 if (keep > best[neighbor.to][used]) {
                     best[neighbor.to][used] = keep;
                     queue.add(new int[]{keep, neighbor.to, used});
                 }
-                if (used < k) {                                              // renovating this road
+                if (used < k) {
                     int doubled = Math.min(value, 2 * neighbor.weight);
                     if (doubled > best[neighbor.to][used + 1]) {
                         best[neighbor.to][used + 1] = doubled;
