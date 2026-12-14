@@ -77,6 +77,7 @@ static int[] dx = {1, -1, 0, 0}, dy = {0, 0, 1, -1};     // 4 direções (em vez
 | remover nó/aresta desconecta | articulações / pontes | 6 | — |
 | passar por toda aresta 1x | Euler | 6 | — |
 | menor caminho, pesos ≥ 0 | Dijkstra | 7 | — |
+| caminho com gargalo / orçamento K | Dijkstra com estado extra | 7 | ex45 |
 | pesos negativos / "score infinito" | Bellman-Ford | 7 | ex46 |
 | todos os pares, n ≤ 400 | Floyd | 7 | — |
 | conectar tudo com custo mínimo | Kruskal / Prim | 7 | — |
@@ -541,6 +542,45 @@ static int[] widest(HashMap<Integer, ArrayList<Node>> graph, int start, int nRoo
 }
 ```
 
+### Dijkstra / maior gargalo com ESTADO EXTRA — meu ex45 (Complicated Traffic: K renovações)
+> **Quando:** o enunciado dá um **orçamento** (K renovações, K trocas, K saltos...) que muda o custo de uma aresta. **Ideia:** o estado deixa de ser só a sala e vira **(sala, usadas)**; `best[sala][usadas]` guarda o melhor valor; cada aresta tem **duas** transições (sem usar / usando, se `usadas < K`); a resposta é o melhor valor de `best[destino][u]` para **todo** `u <= K` ("no máximo K"). **Armadilhas:** `visited[sala]` não serve (a mesma sala com `usadas` diferentes são estados diferentes); valor inicial = `Integer.MAX_VALUE` (para `min` com a 1ª aresta); salas **0..N-1**; **não** use "melhor caminho e renove as menores" (guloso falha: o melhor caminho muda depois de renovar).
+```java
+// Time O((N*K + E*K) log(N*K))   Space O(N*K + E).   PQ MÁXIMA de {valor, sala, usadas}. Para menor custo: PQ mínima e soma em vez de min.
+static int widestWithRenovations(int nRooms, HashMap<Integer, ArrayList<Node>> graph, int k) {
+    int[][] best = new int[nRooms][k + 1];
+    for (int[] row : best) Arrays.fill(row, Integer.MIN_VALUE);              // MIN = estado não alcançado
+    best[0][0] = Integer.MAX_VALUE;
+    PriorityQueue<int[]> queue = new PriorityQueue<>((a, b) -> Integer.compare(b[0], a[0]));
+    queue.add(new int[]{Integer.MAX_VALUE, 0, 0});
+    while (!queue.isEmpty()) {
+        int[] current = queue.poll();
+        int value = current[0], node = current[1], used = current[2];
+        if (value < best[node][used]) continue;                              // entrada velha
+        for (Node neighbor : graph.get(node)) {
+            int keep = Math.min(value, neighbor.weight);                     // sem renovar
+            if (keep > best[neighbor.to][used]) { best[neighbor.to][used] = keep; queue.add(new int[]{keep, neighbor.to, used}); }
+            if (used < k) {                                                  // renovando
+                int doubled = Math.min(value, 2 * neighbor.weight);
+                if (doubled > best[neighbor.to][used + 1]) { best[neighbor.to][used + 1] = doubled; queue.add(new int[]{doubled, neighbor.to, used + 1}); }
+            }
+        }
+    }
+    int answer = Integer.MIN_VALUE;
+    for (int u = 0; u <= k; u++) answer = Math.max(answer, best[nRooms - 1][u]);
+    return answer;
+}
+// Alternativa (valores pequenos, ex: ≤ 200): BUSCA BINÁRIA na resposta X + 0-1 BFS: aresta custa 0 se w ≥ X, custa 1 se 2w ≥ X; X é possível se min renovações ≤ K.
+```
+**Dicas para "estado extra" na prova (checklist):**
+1. **Reconheça o orçamento** pequeno (K ≤ ~20–50): estados = `N·(K+1)` cabem em memória.
+2. **Escreva o estado em palavras** antes de codar: "(sala, renovações usadas)". Se esquecer algo, o resultado fica errado.
+3. **Valor = mínimo ao longo do caminho** (gargalo) → PQ **máxima** + `min`. **Valor = soma** → PQ mínima + `+`.
+4. **Duas transições por aresta** (sem usar / usando). Teste `used < K` antes da segunda.
+5. **Resposta = melhor entre todos os `u <= K`** do destino ("no máximo K").
+6. **Inicial:** `MAX_VALUE` para gargalo (`min`), `0` para soma. Nada de somar em `MIN_VALUE`/`MAX_VALUE`.
+7. Se a PQ não couber na cabeça: BFS/0-1 BFS por camada de `used`, ou busca binária na resposta.
+8. Não é fluxo: **um** caminho, não vários somados. Max flow só se pedirem capacidade total / vários caminhos.
+
 ### Bellman-Ford — **meu ex46 (High Score: caminho máximo e `-1` se score infinito)**
 > **Para quê:** caminhos com pesos negativos e **ciclos**. **Ideia:** relaxar **todas** as arestas `n-1` vezes (um caminho simples tem ≤ n-1 arestas). Se na rodada extra algo ainda melhora, há ciclo (negativo; para máximo, **positivo**) alcançável. **Armadilha 1:** só interessa se o ciclo chega a `n`: rode uma busca **multi-source** a partir dos nós ainda melhoráveis. **Armadilha 2:** não olhe só `d[n]` mudar na rodada extra (o efeito pode demorar). **Armadilha 3:** `n-1` rodadas (nós), não `nEdges-1`. **Armadilha 4:** nunca some em `Long.MIN_VALUE` (sala não alcançada).
 ```java
@@ -758,7 +798,7 @@ static int edmondsKarp(List<FEdge>[] graph, int s, int t) {
 | PC041 Magic Squares | Grafos I | BFS em estados (`HashMap<String,String>`) | 6 | ✅ ex41 |
 | PC042 Slash Maze | Grafos I | grid com `/` `\`: expandir célula (3×3) + flood fill | 6 | ⬜ |
 | PC043 Coin Collector | Grafos I | SCC (Kosaraju) → DAG → DP de maior soma (padrão `maxPathSum`) | 6 | ⬜ |
-| PC045 Complicated Traffic | Grafos II | Dijkstra (talvez com estado extra / espera) | 7 | ⬜ |
+| PC045 Complicated Traffic | Grafos II | maior gargalo (Dijkstra) com estado `(sala, renovações usadas)` | 7 | ✅ ex45 |
 | PC046 High Score | Grafos II | Bellman-Ford (máx) + ciclo positivo que chega a n | 7 | ✅ ex46 |
 | PC047 Book Club | Grafos II | fluxo bipartido / emparelhamento | 7 | ⬜ (≈ DAA exC6) |
 | CF 160D Edges in MST | Grafos II | Kruskal por grupos de peso + pontes | 7 + 6 | ⬜ |
