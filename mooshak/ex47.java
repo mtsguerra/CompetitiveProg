@@ -35,7 +35,7 @@ class ex47{
 
         public void addEdge(int from, int to, int cap) {
             graph[from].add(new Edge(to, graph[to].size(), cap));
-            graph[to].add(new Edge(from, graph[from].size() - 1, 0)); // reverse edge
+            graph[to].add(new Edge(from, graph[from].size() - 1, 0));
         }
 
         boolean bfs() {
@@ -103,9 +103,6 @@ class ex47{
         for (int z = 0; z < nCases; z++){
             int nPeople = Integer.parseInt(next());
             int nEdges = Integer.parseInt(next());
-            // 0 ... nPeople-1 : people
-            // nPeople ... 2*nPeople-1 : books
-            // 2*nPeople ... 2*nPeople+1 : source and sink
             int totalNodes = nPeople * 2 + 2;
             int source = totalNodes - 2;
             int sink = totalNodes - 1;
