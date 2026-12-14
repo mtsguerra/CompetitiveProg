@@ -134,7 +134,8 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
 **Tema:** programação dinâmica sobre **duas** listas ou strings ao mesmo tempo.  
 **Quando aparece:** "subsequência" de A e de B na ordem original; parear elementos; maior parte comum; transformar uma string na outra; palíndromo.  
 **Ideia:** `dp[i][j]` = melhor resposta usando os `i` primeiros de A e os `j` primeiros de B. Em cada célula: **parear** `a[i-1]` com `b[j-1]`, ou **pular** um de A, ou pular um de B.  
-**Base:** PC026 (números) · PC029 (uma string só, olhando as duas pontas) · `lcs` / `edit` na seção 8.
+**Base:** PC026 (números) · PC029 (uma string só, olhando as duas pontas) · `lcs` / `edit` na seção 8.  
+**Não confundir com M2:** pergunte **quantas sequências?** **Duas** (transformar A em B, comparar A com B) → M1, e `i` e `j` andam em sequências **diferentes**. **Uma** fila que você junta ou corta → M2.
 | Variação | O que mudar |
 |---|---|
 | maior subsequência comum (números ou chars) | `takeBoth = dp[i-1][j-1] + 1` só se `a[i-1]==b[j-1]`; `dp` começa em 0 |
@@ -149,7 +150,8 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
 **Tema:** programação dinâmica sobre um **pedaço contínuo** `[i..j]` de uma fila.  
 **Quando aparece:** juntar vizinhos até sobrar um; ordem de operações; colocar parênteses; cortar em posições dadas. O custo depende da **ordem**.  
 **Ideia:** `aux(i, j)` = melhor custo do intervalo `[i..j]`. Teste todo `k` como a **última** operação: `aux(i, k) + aux(k+1, j) + custo de juntar os dois lados`.  
-**Base:** PC027 (Mixtures).
+**Base:** PC027 (Mixtures).  
+**Não confundir com M1:** aqui `i` e `j` são as duas pontas da **mesma** fila (`aux(i, j)` = o pedaço `[i..j]`). Se o enunciado tem **duas** palavras/listas, é M1.
 | Variação | O que mudar |
 |---|---|
 | multiplicação de matrizes (`p0..pn`) | sem prefixo; custo `p[i] * p[k+1] * p[j+1]` |
@@ -241,7 +243,8 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
 **Tema:** busca em largura num **mapa de caracteres**, sem pesos.  
 **Quando aparece:** menor número de passos; algo que **espalha** a partir de várias fontes; **contar regiões**, ilhas ou lagos; ciclos desenhados com `/` e `\`.  
 **Ideia:** cada célula é um nó com 4 vizinhos (`dx/dy`). BFS dá a distância em passos; flood fill marca uma região inteira.  
-**Base:** PC040 (passos, várias fontes) · PC038 (contar regiões) · PC042 (zoom 3×3, regiões fechadas).
+**Base:** PC040 (passos, várias fontes) · PC038 (contar regiões) · PC042 (zoom 3×3, regiões fechadas).  
+**Não confundir com M10:** pergunte **o que é um nó?** Uma **célula** `(i, j)` do mapa → M9 (você anda de célula em célula: `S`, `E`, paredes). O **tabuleiro inteiro** muda a cada jogada → M10.
 | Variação | Base | O que mudar |
 |---|---|---|
 | contar regiões / maior região / ilhas | PC038 | `bfs` devolve o tamanho; conte por letra ou só `#` |
@@ -256,7 +259,8 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
 **Tema:** BFS em que cada **nó é uma configuração** inteira, não uma célula.  
 **Quando aparece:** puzzle, tabuleiro, jarras, "menor número de movimentos para chegar à configuração X" e "imprima a sequência de movimentos".  
 **Ideia:** estado como `String`; cada operação gera um vizinho; `HashMap<String, String> visited` guarda o caminho. Testar as operações em ordem alfabética dá o caminho lexicograficamente menor.  
-**Base:** PC041 (Magic Squares).
+**Base:** PC041 (Magic Squares).  
+**Não confundir com M9:** aqui cada nó é a **configuração inteira** (no PC041, a String `"12345678"` toda). Se você só anda por células de um mapa fixo, é M9.
 | Variação | O que mudar |
 |---|---|
 | outras operações | troque só as linhas que montam `a`, `b`, `c` |
