@@ -255,18 +255,14 @@ static int longest(int u, ArrayList<Integer>[] dag, int[] memoD) {
 
 ## 5. Grafos I
 
-### 5.0 CONSTRUÇÃO DE GRAFOS (como faço no DAA: classe `Edge` + `List<Edge>[] graph` + `addEdge`)
+### 5.0 CONSTRUÇÃO DE GRAFOS (como faço no DAA: classe `Node(from,to,weight)` + `List<Node>[] graph` + `addEdge`)
 Padrão do DAA (preA5, preD4, preC2, preB6): **nós 1..n**, `graph = new ArrayList[n+1]`, laço `for i=1..n graph[i] = new ArrayList<>()`,
 uma classe pequena para a aresta, e **não-dirigido = adicionar nos dois sentidos**. (Se o enunciado é 0-based, subtraia 1 ao ler, como no exB5.)
 As classes podem ficar fora da classe principal tirando o `static`; renomeie se o nome colidir.
 
 ```java
-// ---- classes de aresta (escolha a que o problema pede) ----
-static class Edge  { int to, weight; Edge(int to, int weight) { this.to = to; this.weight = weight; } }          // lista de adjacência ponderada (preD4, preA5)
-static class Edge3 implements Comparable<Edge3> {                                                                 // lista de ARESTAS (Kruskal exB5, Bellman)
-    int u, v, weight; Edge3(int u, int v, int weight) { this.u = u; this.v = v; this.weight = weight; }
-    public int compareTo(Edge3 o) { return Integer.compare(this.weight, o.weight); }                              // exB5 usa o.weight vs this.weight (decrescente = árvore MÁXIMA)
-}
+// ---- classes: Node serve p/ tudo (adjacência, lista de arestas, PQ); FEdge só p/ fluxo ----
+static class Node { int from, to, weight; Node(int from, int to, int weight) { this.from = from; this.to = to; this.weight = weight; } }   // UMA classe p/ tudo: adjacência, lista de arestas, PQ
 static class FEdge { int to, rev, cap; FEdge(int to, int rev, int cap) { this.to = to; this.rev = rev; this.cap = cap; } }   // fluxo (exC6, preC6)
 
 // ---- (A) SEM peso: dirigido ou não (preC2, ex39) ----
@@ -285,24 +281,24 @@ static List<Integer>[] readGraph(BufferedReader br, int n, int m, boolean direct
 
 // ---- (B) COM peso (preD4, preA5, preA4) ----
 @SuppressWarnings("unchecked")
-static List<Edge>[] readWeighted(BufferedReader br, int n, int m, boolean directed) throws IOException {
-    List<Edge>[] graph = new ArrayList[n + 1];
+static List<Node>[] readWeighted(BufferedReader br, int n, int m, boolean directed) throws IOException {
+    List<Node>[] graph = new ArrayList[n + 1];
     for (int i = 1; i <= n; i++) graph[i] = new ArrayList<>();
     for (int i = 0; i < m; i++) {
         StringTokenizer st = new StringTokenizer(br.readLine());
         int from = Integer.parseInt(st.nextToken()), to = Integer.parseInt(st.nextToken()), w = Integer.parseInt(st.nextToken());
-        graph[from].add(new Edge(to, w));
-        if (!directed) graph[to].add(new Edge(from, w));
+        graph[from].add(new Node(from, to, w));
+        if (!directed) graph[to].add(new Node(to, from, w));
     }
     return graph;
 }
 
 // ---- (C) lista de arestas (Kruskal / Bellman-Ford / Floyd) — exB5 ----
-static Edge3[] readEdges(BufferedReader br, int m) throws IOException {
-    Edge3[] edges = new Edge3[m];
+static Node[] readEdges(BufferedReader br, int m) throws IOException {
+    Node[] edges = new Node[m];
     for (int i = 0; i < m; i++) {
         StringTokenizer st = new StringTokenizer(br.readLine());
-        edges[i] = new Edge3(Integer.parseInt(st.nextToken()), Integer.parseInt(st.nextToken()), Integer.parseInt(st.nextToken()));   // exB5 fazia -1 em u e v (0-based)
+        edges[i] = new Node(Integer.parseInt(st.nextToken()), Integer.parseInt(st.nextToken()), Integer.parseInt(st.nextToken()));   // exB5 fazia -1 em u e v (0-based)
     }
     return edges;
 }
@@ -427,37 +423,37 @@ static ArrayList<Integer> euler(int s, List<Integer>[] a) {
 
 ## 6. Grafos II
 
-### Dijkstra — meu padrão do preD4 (nós 1..n, `List<Edge>[]`). Time O((V+E) log V) Space O(V+E)
+### Dijkstra — meu padrão do preD4 (nós 1..n, `List<Node>[]`). Time O((V+E) log V) Space O(V+E)
 ```java
-static int[] dijkstra(List<Edge>[] graph, int start, int n) {
+static int[] dijkstra(List<Node>[] graph, int start, int n) {
     int[] dist = new int[n + 1]; Arrays.fill(dist, Integer.MAX_VALUE); dist[start] = 0;
-    PriorityQueue<Edge> pq = new PriorityQueue<>(Comparator.comparingInt(e -> e.weight));   // Edge(to, distânciaAcumulada)
-    pq.offer(new Edge(start, 0));
+    PriorityQueue<Node> pq = new PriorityQueue<>(Comparator.comparingInt(e -> e.weight));   // Node(from, to, distânciaAcumulada)
+    pq.offer(new Node(-1, start, 0));   // `to` = nó, `weight` = distância acumulada, `from` sem uso
     while (!pq.isEmpty()) {
-        Edge current = pq.poll(); int node = current.to; int distance = current.weight;
+        Node current = pq.poll(); int node = current.to; int distance = current.weight;
         if (distance > dist[node]) continue;
-        for (Edge nb : graph[node]) {
+        for (Node nb : graph[node]) {
             int newDist = distance + nb.weight;
-            if (newDist < dist[nb.to]) { dist[nb.to] = newDist; pq.offer(new Edge(nb.to, newDist)); }
+            if (newDist < dist[nb.to]) { dist[nb.to] = newDist; pq.offer(new Node(node, nb.to, newDist)); }
         }
     }
     return dist;
 }
-// Pesos/distâncias grandes -> troque int por long (inclusive Edge.weight). Nunca com pesos negativos.
+// Pesos/distâncias grandes -> troque int por long (inclusive Node.weight). Nunca com pesos negativos.
 // Dist "até t" a partir de todos: grafo INVERTIDO (addEdge(to,from)).
 ```
 
 ### Variante "caminho de maior gargalo" — exA5 / preA5 / exC5 (maximizar o mínimo da aresta)
 ```java
 // PQ máxima. best[v] = maior capacidade mínima do caminho até v. Só segue se >= minElements (ex: lugares mínimos).
-static int[] widest(List<Edge>[] graph, int start, int n, int startCap, int minElements) {
+static int[] widest(List<Node>[] graph, int start, int n, int startCap, int minElements) {
     int[] best = new int[n + 1]; Arrays.fill(best, Integer.MIN_VALUE); best[start] = startCap;
-    PriorityQueue<Edge> pq = new PriorityQueue<>((a, b) -> Integer.compare(b.weight, a.weight)); pq.offer(new Edge(start, startCap));
+    PriorityQueue<Node> pq = new PriorityQueue<>((a, b) -> Integer.compare(b.weight, a.weight)); pq.offer(new Node(-1, start, startCap));
     while (!pq.isEmpty()) {
-        Edge cur = pq.poll(); if (cur.weight < best[cur.to]) continue;
-        for (Edge nb : graph[cur.to]) {
+        Node cur = pq.poll(); if (cur.weight < best[cur.to]) continue;
+        for (Node nb : graph[cur.to]) {
             int nw = Math.min(cur.weight, nb.weight); if (nw < minElements) continue;
-            if (nw > best[nb.to]) { best[nb.to] = nw; pq.offer(new Edge(nb.to, nw)); }
+            if (nw > best[nb.to]) { best[nb.to] = nw; pq.offer(new Node(cur.to, nb.to, nw)); }
         }
     }
     return best;
@@ -471,10 +467,10 @@ static int[] widest(List<Edge>[] graph, int start, int n, int startCap, int minE
 ### Bellman-Ford com ciclo negativo alcançável (High Score: maximizar => negue os pesos). Time O(V·E)
 ```java
 // Usa a lista de ARESTAS (5.0C), nós 0..n-1 (ou aloque n+1 e use 1..n). d[v]=NEG => ilimitado. INF => inalcançável.
-static long[] bellman(int n, Edge3[] edges, int s) {
+static long[] bellman(int n, Node[] edges, int s) {
     long INF = Long.MAX_VALUE / 4, NEG = -INF; long[] d = new long[n]; Arrays.fill(d, INF); d[s] = 0;
-    for (int it = 0; it < 2 * n; it++) for (Edge3 e : edges) {
-        int u = e.u, v = e.v; if (d[u] == INF) continue;
+    for (int it = 0; it < 2 * n; it++) for (Node e : edges) {
+        int u = e.from, v = e.to; if (d[u] == INF) continue;
         if (d[u] == NEG) d[v] = NEG;
         else if (d[u] + e.weight < d[v]) d[v] = it >= n - 1 ? NEG : d[u] + e.weight;
     }
@@ -492,7 +488,7 @@ static void floyd(long[][] d, int n) {      // d[i][i]=0; sem aresta = INF (Long
 // Fecho transitivo: r[i][j] |= r[i][k] && r[k][j].  Minimax: d[i][j] = min(d[i][j], max(d[i][k], d[k][j])).
 ```
 
-### Union-Find + Kruskal — meu exB5 (classe UnionFind com rank, Edge3 Comparable)
+### Union-Find + Kruskal — meu exB5 (classe UnionFind com rank; ordena `Node` por weight)
 ```java
 static class UnionFind {
     int[] parent, rank;
@@ -504,17 +500,17 @@ static class UnionFind {
         return true;
     }
 }
-// Kruskal: Arrays.sort(edges) (compareTo crescente = MST mínima; exB5 usava decrescente = máxima). n nós 0..n-1. Time O(E log E)
-static long kruskal(int n, Edge3[] edges) {
-    Arrays.sort(edges); UnionFind uf = new UnionFind(n); long sum = 0; int count = 0;
-    for (Edge3 e : edges) if (uf.union(e.u, e.v)) { sum += e.weight; if (++count == n - 1) break; }
+// Kruskal: ordena por weight crescente = MST mínima (exB5 usava decrescente = máxima: comparator (a, b) -> b.weight - a.weight). n nós 0..n-1. Time O(E log E)
+static long kruskal(int n, Node[] edges) {
+    Arrays.sort(edges, Comparator.comparingInt(e -> e.weight)); UnionFind uf = new UnionFind(n); long sum = 0; int count = 0;
+    for (Node e : edges) if (uf.union(e.from, e.to)) { sum += e.weight; if (++count == n - 1) break; }
     return count == n - 1 ? sum : -1;                // -1 = grafo desconexo ("impossivel" no exB5)
 }
-// Prim (graph = readWeighted, conexo, nós 1..n): PQ<Edge>(to, peso) por peso; ao tirar e não visitado: visited, soma += weight, e empurra os vizinhos.
-static long prim(List<Edge>[] graph, int n) {
+// Prim (graph = readWeighted, conexo, nós 1..n): PQ<Node> por weight; ao tirar e não visitado: visited, soma += weight, e empurra os vizinhos.
+static long prim(List<Node>[] graph, int n) {
     boolean[] vis = new boolean[n + 1]; long sum = 0;
-    PriorityQueue<Edge> pq = new PriorityQueue<>(Comparator.comparingInt(e -> e.weight)); pq.offer(new Edge(1, 0));
-    while (!pq.isEmpty()) { Edge c = pq.poll(); if (vis[c.to]) continue; vis[c.to] = true; sum += c.weight; for (Edge e : graph[c.to]) if (!vis[e.to]) pq.offer(e); }
+    PriorityQueue<Node> pq = new PriorityQueue<>(Comparator.comparingInt(e -> e.weight)); pq.offer(new Node(0, 1, 0));
+    while (!pq.isEmpty()) { Node c = pq.poll(); if (vis[c.to]) continue; vis[c.to] = true; sum += c.weight; for (Node e : graph[c.to]) if (!vis[e.to]) pq.offer(e); }
     return sum;
 }
 // Edges in MST (CF 160D): agrupe arestas por MESMO peso. Em cada grupo: find(u)==find(v) => "none". Senão, multigrafo entre componentes (find) só com as do grupo:
