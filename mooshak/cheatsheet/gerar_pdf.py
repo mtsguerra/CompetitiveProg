@@ -1,6 +1,6 @@
 # Gera o PDF de impressão a partir do markdown.
-# Uso: python3 gerar_pdf.py CHEATSHEET.md CHEATSHEET.pdf 9.8 9.0 "CHEATSHEET Contest #2 (CC3032)"
-#      (tamanho do texto, tamanho do código; com 9.8 / 9.0 dá 24 páginas A4)
+# Uso: python3 gerar_pdf.py CHEATSHEET.md CHEATSHEET.pdf 9.6 8.8 "CHEATSHEET Contest #2 (CC3032)"
+#      (tamanho do texto, tamanho do código; com 9.6 / 8.8 dá 24 páginas A4)
 import re, sys
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm

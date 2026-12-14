@@ -25,7 +25,7 @@ Se só tiver ~1h30: C → 2.1 → 13.1 → 9.1 → reler a seção 9.
 3. 30 min: corrigir e anotar **na folha** a linha que faltou em cada erro.
 4. **Imprimir o `CHEATSHEET.pdf`**: 24 páginas A4, já no tamanho certo (escala 100%, "tamanho real",
    sem "ajustar à página"). Sobra 1 página do limite de 25 para anotações à mão.
-   Se editar o `.md`, gere o PDF de novo: `python3 gerar_pdf.py CHEATSHEET.md CHEATSHEET.pdf 9.8 9.0 "CHEATSHEET Contest #2 (CC3032)"`.
+   Se editar o `.md`, gere o PDF de novo: `python3 gerar_pdf.py CHEATSHEET.md CHEATSHEET.pdf 9.6 8.8 "CHEATSHEET Contest #2 (CC3032)"`.
 
 ## Antes da prova
 Nada novo depois do almoço. Só reler a seção 0 (estratégia) e a seção 3 em diagonal.

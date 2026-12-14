@@ -151,7 +151,9 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
 | maior subsequência comum (números ou chars) | `takeBoth = dp[i-1][j-1] + 1` só se `a[i-1]==b[j-1]`; `dp` começa em 0 |
 | soma dos produtos podendo ter **zero** pares | `dp` começa em **0** (não `MIN_VALUE`); tire o `Math.max(currentProduct, ...)` |
 | **mínimo** em vez de máximo | troque `max`→`min` e `MIN_VALUE`→`MAX_VALUE` (cuidado ao somar) |
-| **exatamente K** pares | estado ganha `c`: `dp[c][i][j]` (é o **TREINO 1.1**: faça sem olhar) |
+| **exatamente K** pares | camadas `dp[l][i][j]` (`l` = pares): **pular** lê de `l`, **parear** lê de `l - 1`; camada 0 = 0; `MIN` = impossível; resposta `dp[K][n][m]` (código: seção 8) |
+| **no máximo K** pares | o mesmo; resposta = maior `dp[l][n][m]` para `l` de **0** a `K` |
+| **pelo menos 1 e no máximo K** | o mesmo; resposta = maior `dp[l][n][m]` para `l` de **1** a `K` |
 | transformar A em B (inserir/remover/trocar) | `edit` (seção 8) |
 | palíndromo com inserir/remover/trocar | PC029 sem mudar nada; **só inserções** → `n - lcs(s, reverso)` |
 | palíndromo só com remoções | igual a "só inserções" (mesmo número) |
@@ -1586,6 +1588,35 @@ static int edit(int i, int j, String a, String b, int[][] dp){
     int insert = edit(i, j + 1, a, b, dp);
     return dp[i][j] = 1 + Math.min(replace, Math.min(delete, insert));
 }
+```
+
+### Exatamente K pares (M1, TREINO 1.1 — o meu m111)
+```java
+// dp[l][i][j] = melhor soma com os i primeiros da Alice, os j primeiros do Bob
+// e EXATAMENTE l pares. Long.MIN_VALUE = impossível.
+long[][][] dp = new long[k + 1][n + 1][m + 1];
+for (long[][] grid : dp){
+    for (long[] row : grid){
+        Arrays.fill(row, Long.MIN_VALUE);
+    }
+}
+for (long[] row : dp[0]){
+    Arrays.fill(row, 0);                                // 0 pares: sempre possível, vale 0
+}
+for (int i = 1; i <= n; i++){
+    for (int j = 1; j <= m; j++){
+        for (int l = 1; l <= k; l++){
+            long takeBoth = Long.MIN_VALUE;
+            long skipOne = Math.max(dp[l][i - 1][j], dp[l][i][j - 1]);   // mesmos l pares
+            if (dp[l - 1][i - 1][j - 1] != Long.MIN_VALUE){              // antes: l - 1 pares
+                takeBoth = dp[l - 1][i - 1][j - 1] + alice[i - 1] * bob[j - 1];
+            }
+            dp[l][i][j] = Math.max(takeBoth, skipOne);
+        }
+    }
+}
+out.println(dp[k][n][m]);
+// no máximo K: max de dp[l][n][m] para l = 0..k  (pelo menos 1: l = 1..k)
 ```
 
 ### Moedas: mínimo com limitadas / ilimitadas (M4, PC030)
