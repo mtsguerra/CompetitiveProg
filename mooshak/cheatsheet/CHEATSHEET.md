@@ -122,6 +122,16 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
 | emparelhar, todos recebem, capacidades, caminhos disjuntos | M15 | PC047 |
 | conectar tudo com custo mínimo, "aresta em alguma/toda MST" | M16 | seção 8 |
 
+**Pares que confundem (decida com a pergunta, nunca por "esse modelo já apareceu"):**
+
+| Par | Pergunta que decide |
+|---|---|
+| M1 × M2 | **quantas sequências?** duas → M1 · uma fila que junta/corta → M2 |
+| M9 × M10 | **o que é um nó?** célula de um mapa fixo → M9 · tabuleiro inteiro que muda → M10 |
+| M4 × M13 | **tem grafo?** salas + estradas → M13 · só itens + capacidade → M4 |
+| M3 × M5 | **tamanho ou contagem?** a maior → M3 · quantas → M5 |
+| M5 × M8 | **tem intervalo `[a, b]` de números?** sim → M8 · sequências livres → M5 |
+
 ---
 
 ## 3. PREVISÕES — o que deve cair e o que mudar no modelo
@@ -165,7 +175,8 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
 **Tema:** subsequência crescente mais longa, com busca binária (O(n log n)).  
 **Quando aparece:** "crescente", "sobe e depois desce", "maior sequência ordenada", caixas ou envelopes um dentro do outro.  
 **Ideia:** `getMaxSeqAsc(nums, reverse)` devolve, para cada `i`, o tamanho da maior subsequência **estritamente** crescente que **termina** em `i` (vindo da esquerda ou da direita).  
-**Base:** PC028 (Wavio).
+**Base:** PC028 (Wavio).  
+**Não confundir com M5:** o enunciado pede o **tamanho** (a maior/melhor) → M3. Se pede **quantas** sequências existem → M5.
 | Variação | O que mudar |
 |---|---|
 | só a maior crescente | resposta = máximo de `getMaxSeqAsc(nums, false)` |
@@ -179,7 +190,8 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
 **Tema:** escolher itens com **custo** e **valor** dentro de um **orçamento**.  
 **Quando aparece:** "preço máximo", "capacidade", cópias de cada item, moedas, troco, "de quantas formas pagar".  
 **Ideia:** `dp[w]` = melhor valor usando orçamento `w`. `w` **descendo** = cada item uma vez; `w` **subindo** = ilimitado. Cópias: pacotes 1, 2, 4, … (binary splitting).  
-**Base:** PC031 (Book Shop II) · `minCoinsBounded` / `minCoinsUnbounded` na seção 8.
+**Base:** PC031 (Book Shop II) · `minCoinsBounded` / `minCoinsUnbounded` na seção 8.  
+**Não confundir com M13:** aqui "peso" é o **custo de um item**, não de uma aresta. Sem cidades/salas ligadas por estradas, só itens + capacidade → M4.
 | Variação | O que mudar |
 |---|---|
 | 0/1 (1 cópia de cada) | sem o laço de bundles: só `for (w = budget; w >= price; w--)` |
@@ -195,7 +207,9 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
 **Tema:** contar **quantas** sequências válidas existem, com memoização.  
 **Quando aparece:** "de quantas maneiras", "quantas sequências", regras como "no máximo k seguidos", "B nunca passa A", turnos alternados.  
 **Ideia:** estado = o mínimo que preciso saber para continuar (quanto cada um já usou, de quem é a vez). Base: terminou certo → `1`. Resposta = **soma** sobre as jogadas válidas.  
-**Base:** PC033 (Football Teams).
+**Base:** PC033 (Football Teams).  
+**Não confundir com M3:** M5 responde **quantas**; se pede a **maior** sequência, é M3.  
+**Não confundir com M8:** M5 monta sequências **livres** de tamanho `n`. Se pede "quantos **números** entre `a` e `b`", é M8.
 | Variação | O que mudar |
 |---|---|
 | módulo `1e9+7` | `acc = (acc + solve(...)) % MOD` |
@@ -231,7 +245,8 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
 **Tema:** contar números de um **intervalo** olhando os **dígitos** (decimais ou binários).  
 **Quando aparece:** "quantos números entre a e b têm …" (soma dos dígitos, mais uns que zeros, sem dígitos iguais vizinhos). O intervalo é grande demais para testar um por um.  
 **Ideia:** resposta = `f(b) - f(a - 1)`. `f(x)` monta o número dígito a dígito com `count(pos, estado, tight, started)`. `tight` = ainda igual a `x`; memo só quando `!tight`.  
-**Base:** PC037 (This is the way).
+**Base:** PC037 (This is the way).  
+**Não confundir com M5:** M8 só existe quando há um **intervalo de números** `[a, b]` (o `tight` é o limite `b`). Sequências livres de A/B com regras → M5.
 | Variação | O que mudar |
 |---|---|
 | **decimal** | `bits` = dígitos de `Long.toString(x)`; `limit = 9` (ou `bits[pos]`); `d` de 0 a 9 |
@@ -296,7 +311,8 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
 **Tema:** menor caminho com **pesos não negativos**, usando fila de prioridade.  
 **Quando aparece:** "menor custo/tempo/distância" com pesos diferentes; grid com custo por célula; "maximizar o menor valor do caminho" (gargalo); "pode usar K vezes um desconto".  
 **Ideia:** a fila tira sempre o nó de menor distância **total** desde o início; entrada com distância maior que a guardada é velha → `continue`. Orçamento K: o estado vira `(sala, usados)`.  
-**Base:** PC044 (grid) · PC045 (gargalo + K renovações) · `dijkstra` na seção 8 (grafo com `Node`).
+**Base:** PC044 (grid) · PC045 (gargalo + K renovações) · `dijkstra` na seção 8 (grafo com `Node`).  
+**Não confundir com M4:** M13 precisa de um **grafo** (salas/cidades + estradas). Itens com peso e valor e uma capacidade W, sem caminho → M4.
 | Variação | Base | O que mudar |
 |---|---|---|
 | grafo com pesos | PC044 | troque o laço dos 4 vizinhos por `for (Node edge : graph.get(node))` |
