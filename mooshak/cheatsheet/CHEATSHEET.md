@@ -1,6 +1,6 @@
 # CHEATSHEET — Contest #2 (DP I/II + Grafos I/II) — Java, no MEU estilo
 
-**Sumário:** `0` Estratégia · `1` Meu esqueleto + IO · `2` Pista → técnica · `3` DP I · `4` DP II · `5` Grafos I · `6` Grafos II · `7` Complexidades · `8` Bugs
+**Sumário:** `0` Estratégia · `1` Meu esqueleto + IO · `2` Pista → técnica · `3` DP I · `4` DP II · `5` Grafos I · `6` Grafos II · `7` Complexidades · `8` Bugs · `9` Meus vídeos/notas
 
 **Meu estilo (tirado dos ex21–ex41 e do repositório DAA: lista5/lista6/preprova2):** `class exNN`, **só `BufferedReader` + `StringTokenizer`** (1 linha = 1 tokenizer; helper `ni()` se o input quebra linha),
 `PrintWriter out` + `out.close()`, DP **top-down** (`aux/rec/solve` estático recebendo `dp` por parâmetro, `dp` cheio de `-1`),
@@ -251,6 +251,23 @@ static int longest(int u, ArrayList<Integer>[] dag, int[] memoD) {
 // Contagem: defina ordem canônica para não contar duas vezes. Bridge Building ~ LIS/LCS sobre pares (ordenar por um lado, LIS no outro).
 ```
 
+### Caminho crítico em DAG (meu LINKS.md: ES/EF forward, LS/LF backward) — duração nas ARESTAS
+```java
+// es[v] = max(es[u] + w) em ordem topológica (Kahn). lf[u] = min(lf[v] - w) em ordem reversa. Folga(u) = lf[u] - es[u]; folga 0 => caminho crítico.
+// Duração do projeto = max es. Retorna {es, lf}. graph = List<Node>[] (5.0B), nós 1..n.
+static int[][] criticalPath(List<Node>[] graph, int n) {
+    int[] in = new int[n + 1], es = new int[n + 1], ord = new int[n]; int k = 0;
+    for (int u = 1; u <= n; u++) for (Node e : graph[u]) in[e.to]++;
+    Queue<Integer> q = new LinkedList<>(); for (int i = 1; i <= n; i++) if (in[i] == 0) q.add(i);
+    while (!q.isEmpty()) { int u = q.poll(); ord[k++] = u;
+        for (Node e : graph[u]) { es[e.to] = Math.max(es[e.to], es[u] + e.weight); if (--in[e.to] == 0) q.add(e.to); } }
+    int end = 0; for (int i = 1; i <= n; i++) end = Math.max(end, es[i]);
+    int[] lf = new int[n + 1]; Arrays.fill(lf, end);
+    for (int i = k - 1; i >= 0; i--) { int u = ord[i]; for (Node e : graph[u]) lf[u] = Math.min(lf[u], lf[e.to] - e.weight); }
+    return new int[][]{es, lf};
+}
+```
+
 ---
 
 ## 5. Grafos I
@@ -376,7 +393,7 @@ static int[] topo(List<Integer>[] graph, int n) {          // devolve null se te
 // Rare Order: só letras presentes; se B é prefixo de A (A antes de B) -> inválido. HashSet evita aresta dupla.
 ```
 
-### SCC (Tarjan) — Coin Collector
+### SCC (Tarjan, alternativa ao Kosaraju abaixo) — Coin Collector
 ```java
 static int[] idx, low, comp; static boolean[] on; static int timer, nc; static ArrayDeque<Integer> stk = new ArrayDeque<>(); static List<Integer>[] graphS;
 static void tarjan(int u) {
@@ -387,6 +404,26 @@ static void tarjan(int u) {
 // init: graphS = readGraph(br,n,m,true); idx=new int[n+1]; low=new int[n+1]; comp=new int[n+1]; on=new boolean[n+1]; for u=1..n: if (idx[u]==0) tarjan(u);
 // comp sai em ORDEM TOPOLÓGICA REVERSA (comp 0 = sumidouro): aresta u->v entre comps => comp[u] > comp[v].
 // Coin Collector: leia o enunciado; padrão = condensar e contar comps com in-degree 0 (+ valor mínimo de cada).
+```
+
+### SCC (Kosaraju) — o do meu caderno (myNotes/KosarajuAlgorithim): DFS com pilha em pós-ordem → inverte arestas → esvazia a pilha
+```java
+// 1) DFS no grafo, empilhando o nó ao TERMINAR (pós-ordem)  2) inverte as arestas  3) desempilha; cada DFS não visitada no invertido = 1 SCC.
+// Time O(V+E). Nós 1..n. comp[u] = id do SCC (1..nc), os ids saem em ORDEM TOPOLÓGICA (comp 1 = fonte, ao contrário do Tarjan).
+static void dfs1(int u, List<Integer>[] g, boolean[] vis, ArrayDeque<Integer> stack) { vis[u] = true; for (int v : g[u]) if (!vis[v]) dfs1(v, g, vis, stack); stack.push(u); }
+static void dfs2(int u, List<Integer>[] rg, int[] comp, int c) { comp[u] = c; for (int v : rg[u]) if (comp[v] == 0) dfs2(v, rg, comp, c); }
+@SuppressWarnings("unchecked")
+static int kosaraju(List<Integer>[] g, int n, int[] comp) {
+    List<Integer>[] rg = new ArrayList[n + 1]; for (int i = 1; i <= n; i++) rg[i] = new ArrayList<>();
+    for (int u = 1; u <= n; u++) for (int v : g[u]) rg[v].add(u);                  // grafo invertido
+    boolean[] vis = new boolean[n + 1]; ArrayDeque<Integer> stack = new ArrayDeque<>();
+    for (int u = 1; u <= n; u++) if (!vis[u]) dfs1(u, g, vis, stack);
+    int nc = 0;
+    while (!stack.isEmpty()) { int u = stack.pop(); if (comp[u] == 0) dfs2(u, rg, comp, ++nc); }
+    return nc;                                                                      // nº de SCCs
+}
+// Condensação: para cada aresta u->v com comp[u]!=comp[v] -> aresta comp[u]->comp[v] (DAG). Exemplo do caderno: [2,5,3] e [4].
+// Fonte/sumidouro na condensação: SCC com in-degree 0 = "ninguém chega nele" (Coin Collector: conte/escolha 1 por SCC de in-degree 0).
 ```
 
 ### Pontes e articulações (com id da aresta p/ multi-arestas)
@@ -552,6 +589,25 @@ static class MaxFlow {
 // preB6 (nº de caminhos disjuntos em arestas, não-dirigido): addEdge nos dois sentidos com cap 1 e reversa também cap 1.
 // Capacidade em NÓS: nó u -> u (in) e u+n (out) com aresta in->out de cap = capacidade. Corte mínimo = maxflow.
 ```
+### Edmonds-Karp (Ford-Fulkerson com BFS, caminho mais curto) — mesmas `FEdge`. Time O(V·E²)
+```java
+static int edmondsKarp(List<FEdge>[] graph, int s, int t) {
+    int flow = 0, n = graph.length;
+    while (true) {
+        int[] pv = new int[n], pe = new int[n]; Arrays.fill(pv, -1); pv[s] = s;
+        Queue<Integer> q = new LinkedList<>(); q.add(s);
+        while (!q.isEmpty() && pv[t] == -1) { int u = q.poll();
+            for (int i = 0; i < graph[u].size(); i++) { FEdge e = graph[u].get(i); if (e.cap > 0 && pv[e.to] == -1) { pv[e.to] = u; pe[e.to] = i; q.add(e.to); } } }
+        if (pv[t] == -1) break;                                                     // sem caminho aumentante
+        int b = Integer.MAX_VALUE; for (int v = t; v != s; v = pv[v]) b = Math.min(b, graph[pv[v]].get(pe[v]).cap);   // gargalo
+        for (int v = t; v != s; v = pv[v]) { FEdge e = graph[pv[v]].get(pe[v]); e.cap -= b; graph[v].get(e.rev).cap += b; }
+        flow += b;
+    }
+    return flow;
+}
+// Ford-Fulkerson = qualquer caminho (dfs com visited, preC6): O(E·f). Edmonds-Karp = BFS. Dinic (exC6) = o mais rápido. Use graph = newFlowGraph(n) + addEdge (5.0D).
+```
+
 **Dicas:** arestas paralelas/laços permitidos? Distâncias estouram `int` → `long`. Não-dirigido = 2 arestas.
 
 ---
@@ -584,3 +640,23 @@ static class MaxFlow {
 - Recursão funda → StackOverflow → Thread com stack grande.
 - Esquecer `out.close()` (saída some!). Imprima exatamente o formato (ex35: `"Case #k: ..."`).
 - Contagem mod: `% MOD` em toda soma/produto; subtração: `(x - y + MOD) % MOD`.
+
+---
+
+## 9. Meus vídeos / notas (myNotes/LINKS.md e KosarajuAlgorithim) — para rever rápido
+| Tema | Onde na folha | Vídeo(s) |
+|---|---|---|
+| Dijkstra O(E + V log V) | 6 | youtube.com/watch?v=_lHSawdgXpI · v=bZkzH5x0SKU |
+| Bellman-Ford O(V·E) (relaxa V-1 vezes; negativos, sem ciclo negativo) | 6 | v=9PHkk0UavIM · v=obWXjtg0L64 |
+| Floyd-Warshall O(V³) (k fora, i, j dentro; `d[i][j] > d[i][k]+d[k][j]`) | 6 | v=4OQeCuLYj-4 |
+| Kruskal O(E log E) (ordena + Union-Find) | 6 | v=71UQH7Pr9kU |
+| Prim (PQ, arestas ligadas aos visitados) | 6 | v=Uj47dxYPow8 · v=cplfcGZmX7I |
+| Ford-Fulkerson O(E·f) (grafo residual + aresta reversa) | 6 | v=LdOnanfc5TM · v=Xu8jjJnwvxE (código) · v=sT9dpVRKrQY (Java) · v=Tl90tNtKvxs · v=GOwt6cISaG4 |
+| Edmonds-Karp O(V·E²) (BFS) | 6 | v=RppuJYwlcI8 · v=GiN3jRdgxU4 |
+| Kosaraju (SCC) O(V+E) | 5 | v=QlGuaHT1lzA (+ caderno myNotes/KosarajuAlgorithim) |
+| Caminho crítico (ES/EF, LS/LF, folga) | 4/5 | v=qEhBgNn6pYk · v=SLYW4nVejXM |
+| Stable Marriage (Gale-Shapley) | fora do escopo provável | v=fudb8DuzQlM |
+| Kadane (subarray máximo, ex21) | 3 | v=NUWAXbSlsws |
+| Fenwick tree (ex22–ex25) | — | v=CWDQJGaN1gY |
+| Heaps / Trie / Monotonic stack | — | ver myNotes/LINKS.md |
+(prefixo de todos: `https://www.youtube.com/watch`)
