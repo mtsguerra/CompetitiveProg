@@ -5,7 +5,7 @@
 `6` Grafos I · `7` Grafos II · `8` Complexidades · `9` Bugs · `10` Vídeos · `11` **Questões prováveis → para onde ir**
 
 **Convenções (do ex46, ex21–ex41 e DAA):**
-`Node(from, to, weight)` · `ArrayList<Node> tunnels` (lista de arestas) · `HashMap<Integer, HashSet<Integer>> map` (vizinhos, preenchido de 1..n) ·
+`Node(from, to, weight)` · `ArrayList<Node> edges` (lista de arestas) · `HashMap<Integer, HashSet<Integer>> map` (vizinhos, preenchido de 1..n) ·
 `long[] distances` · DP **top-down** (`aux/rec/solve` + `dp` cheio de `-1`) · só `BufferedReader` + `next()` · `out.close()` no fim.
 `exNN` = onde já resolvi algo igual (olhe lá primeiro). Cada algoritmo tem: **Para quê / Ideia / Armadilha** e o código.
 
@@ -85,7 +85,7 @@ static int[] dx = {1, -1, 0, 0}, dy = {0, 0, 1, -1};     // 4 direções (em vez
 ---
 
 ## 3. CONSTRUÇÃO DE GRAFOS (como eu faço — ex46 / ex45 / DAA)
-> **Regra:** salas **1..n**. Leio as arestas numa `ArrayList<Node> tunnels` e dali construo o que o algoritmo pedir.
+> **Regra:** salas **1..n**. Leio as arestas numa `ArrayList<Node> edges` e dali construo o que o algoritmo pedir.
 > **Sempre preencher o `map` de 1 a n** antes (senão `map.get(sala_sem_saída)` dá `NullPointerException` — foi o bug do ex46).
 > Não-dirigido = adicionar também a volta. Invertido = trocar `from` e `to`.
 
@@ -102,24 +102,24 @@ static class Node{                         // UMA classe para tudo: aresta da li
 }
 
 // (1) lista de ARESTAS — base de tudo, e é o que Bellman-Ford / Kruskal usam (ex46)
-static ArrayList<Node> readTunnels(int nTunnels, boolean weighted) throws IOException {
-    ArrayList<Node> tunnels = new ArrayList<>();
-    for (int i = 0; i < nTunnels; i++) {
+static ArrayList<Node> readEdges(int nEdges, boolean weighted) throws IOException {
+    ArrayList<Node> edges = new ArrayList<>();
+    for (int i = 0; i < nEdges; i++) {
         int from = Integer.parseInt(next());
         int to = Integer.parseInt(next());
         int weight = weighted ? Integer.parseInt(next()) : 1;
-        tunnels.add(new Node(from, to, weight));
+        edges.add(new Node(from, to, weight));
     }
-    return tunnels;
+    return edges;
 }
 
 // (2) VIZINHOS sem peso (BFS/DFS/Kahn/SCC) — HashSet também tira aresta repetida (ex46, ex39)
-static HashMap<Integer, HashSet<Integer>> buildNeighbors(int nRooms, ArrayList<Node> tunnels, boolean directed, boolean reversed) {
+static HashMap<Integer, HashSet<Integer>> buildNeighbors(int nRooms, ArrayList<Node> edges, boolean directed, boolean reversed) {
     HashMap<Integer, HashSet<Integer>> map = new HashMap<>();
     for (int i = 1; i <= nRooms; i++) map.put(i, new HashSet<>());        // TODAS as salas
-    for (Node tunnel : tunnels) {
-        int a = reversed ? tunnel.to : tunnel.from;
-        int b = reversed ? tunnel.from : tunnel.to;
+    for (Node edge : edges) {
+        int a = reversed ? edge.to : edge.from;
+        int b = reversed ? edge.from : edge.to;
         map.get(a).add(b);
         if (!directed) map.get(b).add(a);
     }
@@ -127,30 +127,30 @@ static HashMap<Integer, HashSet<Integer>> buildNeighbors(int nRooms, ArrayList<N
 }
 
 // (3) VIZINHOS com peso (Dijkstra / Prim / caminho crítico) — o rascunho do ex45
-static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms, ArrayList<Node> tunnels, boolean directed) {
+static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms, ArrayList<Node> edges, boolean directed) {
     HashMap<Integer, ArrayList<Node>> graph = new HashMap<>();
     for (int i = 1; i <= nRooms; i++) graph.put(i, new ArrayList<>());
-    for (Node tunnel : tunnels) {
-        graph.get(tunnel.from).add(tunnel);
-        if (!directed) graph.get(tunnel.to).add(new Node(tunnel.to, tunnel.from, tunnel.weight));
+    for (Node edge : edges) {
+        graph.get(edge.from).add(edge);
+        if (!directed) graph.get(edge.to).add(new Node(edge.to, edge.from, edge.weight));
     }
     return graph;
 }
 
 // (4) lista que ADMITE repetidas e índice (Euler, multi-arestas)
-static HashMap<Integer, ArrayList<Integer>> buildLists(int nRooms, ArrayList<Node> tunnels, boolean directed) {
+static HashMap<Integer, ArrayList<Integer>> buildLists(int nRooms, ArrayList<Node> edges, boolean directed) {
     HashMap<Integer, ArrayList<Integer>> lists = new HashMap<>();
     for (int i = 1; i <= nRooms; i++) lists.put(i, new ArrayList<>());
-    for (Node tunnel : tunnels) {
-        lists.get(tunnel.from).add(tunnel.to);
-        if (!directed) lists.get(tunnel.to).add(tunnel.from);
+    for (Node edge : edges) {
+        lists.get(edge.from).add(edge.to);
+        if (!directed) lists.get(edge.to).add(edge.from);
     }
     return lists;
 }
 // USO típico no main:
-//   ArrayList<Node> tunnels = readTunnels(nTunnels, true);
-//   HashMap<Integer, HashSet<Integer>> map = buildNeighbors(nRooms, tunnels, true, false);
-//   HashMap<Integer, ArrayList<Node>> graph = buildGraph(nRooms, tunnels, true);
+//   ArrayList<Node> edges = readEdges(nEdges, true);
+//   HashMap<Integer, HashSet<Integer>> map = buildNeighbors(nRooms, edges, true, false);
+//   HashMap<Integer, ArrayList<Node>> graph = buildGraph(nRooms, edges, true);
 // Se o enunciado é 0-based: some 1 ao ler (from+1) ou preencha o map de 0 a n-1.
 ```
 **"Grafos escondidos" (nada de lista de adjacência):**
@@ -332,7 +332,7 @@ static int longest(int u, HashMap<Integer, HashSet<Integer>> map, int[] memoD) {
 ### Caminho crítico em DAG — (meu LINKS.md: ES/EF para frente, LS/LF para trás)
 > **Ideia:** `es[v] = max(es[u] + w)` em ordem topológica; `lf[u] = min(lf[v] - w)` em ordem reversa; folga = `lf - es`; folga 0 → caminho crítico. Duração nas **arestas**.
 ```java
-// graph = buildGraph(n, tunnels, true), nós 1..n
+// graph = buildGraph(n, edges, true), nós 1..n
 static int[][] criticalPath(int n, HashMap<Integer, ArrayList<Node>> graph) {
     int[] indeg = new int[n + 1], es = new int[n + 1], order = new int[n]; int k = 0;
     for (int u = 1; u <= n; u++) for (Node edge : graph.get(u)) indeg[edge.to]++;
@@ -465,9 +465,9 @@ static void tarjan(int u) {
 ```java
 static int[] bTin, bLow; static int bTimer; static HashMap<Integer, ArrayList<int[]>> bAdj;           // bAdj.get(u) = {v, idAresta}
 static boolean[] bIsBridge, bIsArt;                                                                  // bIsBridge[id], bIsArt[u]
-static HashMap<Integer, ArrayList<int[]>> buildWithIds(int n, ArrayList<Node> tunnels) {
+static HashMap<Integer, ArrayList<int[]>> buildWithIds(int n, ArrayList<Node> edges) {
     HashMap<Integer, ArrayList<int[]>> adj = new HashMap<>(); for (int i = 1; i <= n; i++) adj.put(i, new ArrayList<>());
-    for (int id = 0; id < tunnels.size(); id++) { Node t = tunnels.get(id); adj.get(t.from).add(new int[]{t.to, id}); adj.get(t.to).add(new int[]{t.from, id}); }
+    for (int id = 0; id < edges.size(); id++) { Node t = edges.get(id); adj.get(t.from).add(new int[]{t.to, id}); adj.get(t.to).add(new int[]{t.from, id}); }
     return adj;
 }
 static void dfsBridge(int u, int parentEdge) {
@@ -481,7 +481,7 @@ static void dfsBridge(int u, int parentEdge) {
     }
     if (parentEdge == -1 && children > 1) bIsArt[u] = true;
 }
-// init: bAdj = buildWithIds(n, tunnels); bTin/bLow = new int[n+1]; bIsBridge = new boolean[m]; bIsArt = new boolean[n+1]; for r: if (bTin[r]==0) dfsBridge(r, -1);
+// init: bAdj = buildWithIds(n, edges); bTin/bLow = new int[n+1]; bIsBridge = new boolean[m]; bIsArt = new boolean[n+1]; for r: if (bTin[r]==0) dfsBridge(r, -1);
 ```
 
 ### Euler (Hierholzer, dirigido)
@@ -542,28 +542,28 @@ static int[] widest(HashMap<Integer, ArrayList<Node>> graph, int start, int nRoo
 ```
 
 ### Bellman-Ford — **meu ex46 (High Score: caminho máximo e `-1` se score infinito)**
-> **Para quê:** caminhos com pesos negativos e **ciclos**. **Ideia:** relaxar **todas** as arestas `n-1` vezes (um caminho simples tem ≤ n-1 arestas). Se na rodada extra algo ainda melhora, há ciclo (negativo; para máximo, **positivo**) alcançável. **Armadilha 1:** só interessa se o ciclo chega a `n`: rode uma busca **multi-source** a partir dos nós ainda melhoráveis. **Armadilha 2:** não olhe só `d[n]` mudar na rodada extra (o efeito pode demorar). **Armadilha 3:** `n-1` rodadas (nós), não `nTunnels-1`. **Armadilha 4:** nunca some em `Long.MIN_VALUE` (sala não alcançada).
+> **Para quê:** caminhos com pesos negativos e **ciclos**. **Ideia:** relaxar **todas** as arestas `n-1` vezes (um caminho simples tem ≤ n-1 arestas). Se na rodada extra algo ainda melhora, há ciclo (negativo; para máximo, **positivo**) alcançável. **Armadilha 1:** só interessa se o ciclo chega a `n`: rode uma busca **multi-source** a partir dos nós ainda melhoráveis. **Armadilha 2:** não olhe só `d[n]` mudar na rodada extra (o efeito pode demorar). **Armadilha 3:** `n-1` rodadas (nós), não `nEdges-1`. **Armadilha 4:** nunca some em `Long.MIN_VALUE` (sala não alcançada).
 ```java
 // Time O(V*E)   Space O(V+E).   MÁXIMO. Para MÍNIMO troque: MIN_VALUE→MAX_VALUE, Math.max→Math.min, '<'→'>' na detecção.
-static long[] bellmanFordMax(int nRooms, ArrayList<Node> tunnels, int start) {
+static long[] bellmanFordMax(int nRooms, ArrayList<Node> edges, int start) {
     long[] distances = new long[nRooms + 1];
     Arrays.fill(distances, Long.MIN_VALUE);                                  // MIN = "ainda não alcançado"
     distances[start] = 0;
     for (int i = 0; i < nRooms - 1; i++) {                                   // rodadas = nRooms - 1
-        for (Node tunnel : tunnels) {
-            if (distances[tunnel.from] != Long.MIN_VALUE) {                  // só relaxa a partir de sala alcançada
-                distances[tunnel.to] = Math.max(distances[tunnel.to], distances[tunnel.from] + tunnel.weight);
+        for (Node edge : edges) {
+            if (distances[edge.from] != Long.MIN_VALUE) {                  // só relaxa a partir de sala alcançada
+                distances[edge.to] = Math.max(distances[edge.to], distances[edge.from] + edge.weight);
             }
         }
     }
     return distances;
 }
 // Rodada extra SEM alterar distances: quem ainda melhora é "contaminado" pelo ciclo; propaga-se com BFS multi-source.
-static boolean[] cycleReach(int nRooms, ArrayList<Node> tunnels, long[] distances, HashMap<Integer, HashSet<Integer>> map) {
+static boolean[] cycleReach(int nRooms, ArrayList<Node> edges, long[] distances, HashMap<Integer, HashSet<Integer>> map) {
     Deque<Integer> queue = new ArrayDeque<>();
-    for (Node tunnel : tunnels) {
-        if (distances[tunnel.from] != Long.MIN_VALUE) {
-            if (distances[tunnel.to] < distances[tunnel.from] + tunnel.weight) queue.add(tunnel.to);
+    for (Node edge : edges) {
+        if (distances[edge.from] != Long.MIN_VALUE) {
+            if (distances[edge.to] < distances[edge.from] + edge.weight) queue.add(edge.to);
         }
     }
     boolean[] visited = new boolean[nRooms + 1];
@@ -575,9 +575,9 @@ static boolean[] cycleReach(int nRooms, ArrayList<Node> tunnels, long[] distance
     }
     return visited;                                                          // visited[n] == true  ⇒  score infinito
 }
-// main (ex46):  long[] distances = bellmanFordMax(nRooms, tunnels, 1);
-//               map = buildNeighbors(nRooms, tunnels, true, false);
-//               if (cycleReach(nRooms, tunnels, distances, map)[nRooms]) out.println(-1); else out.println(distances[nRooms]);
+// main (ex46):  long[] distances = bellmanFordMax(nRooms, edges, 1);
+//               map = buildNeighbors(nRooms, edges, true, false);
+//               if (cycleReach(nRooms, edges, distances, map)[nRooms]) out.println(-1); else out.println(distances[nRooms]);
 ```
 
 ### Floyd-Warshall (todos os pares, n ≤ ~400)
@@ -603,11 +603,11 @@ static class UnionFind {
     }
 }
 // Time O(E log E)   Space O(V+E).   nós 1..n  ⇒  UnionFind(n + 1). devolve -1 se desconexo
-static long kruskal(int nRooms, ArrayList<Node> tunnels) {
-    ArrayList<Node> sorted = new ArrayList<>(tunnels);
+static long kruskal(int nRooms, ArrayList<Node> edges) {
+    ArrayList<Node> sorted = new ArrayList<>(edges);
     sorted.sort(Comparator.comparingInt(e -> e.weight));                     // decrescente: (a, b) -> b.weight - a.weight
     UnionFind uf = new UnionFind(nRooms + 1); long sum = 0; int count = 0;
-    for (Node tunnel : sorted) if (uf.union(tunnel.from, tunnel.to)) { sum += tunnel.weight; if (++count == nRooms - 1) break; }
+    for (Node edge : sorted) if (uf.union(edge.from, edge.to)) { sum += edge.weight; if (++count == nRooms - 1) break; }
     return count == nRooms - 1 ? sum : -1;
 }
 // Edges in MST (CF 160D): agrupe por MESMO peso. Em cada grupo: find(u)==find(v) ⇒ "none".
@@ -706,7 +706,7 @@ static int edmondsKarp(List<FEdge>[] graph, int s, int t) {
 ## 9. Bugs clássicos (releia 2 min antes de submeter)
 - **Overflow:** somas, produtos, contagens → `long`. **Nunca** `Long.MIN_VALUE + x` / `MAX_VALUE + x` sem testar "alcançado" antes.
 - **`map.get(sala)` nulo** → preencha o `map` de 1..n antes (bug do ex46).
-- **Rodadas do Bellman-Ford:** `nRooms - 1`, não `nTunnels - 1`.
+- **Rodadas do Bellman-Ford:** `nRooms - 1`, não `nEdges - 1`.
 - 0-based vs 1-based (aloque `n+1`). Fronteira do grid **antes** de indexar.
 - `visited` marcado ao **enfileirar** na BFS (senão repete/explode).
 - `dp` não resetado entre casos de teste (`Arrays.fill(row, -1)` dentro do loop de casos — ex27/ex29/ex33). Sentinela `-1` que coincide com resposta válida.
