@@ -287,13 +287,16 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
 **Tema:** ordenar os nós de um grafo **dirigido sem ciclos** respeitando as setas.  
 **Quando aparece:** "a vem antes de b", pré-requisitos, dependências, descobrir uma ordem a partir de comparações (dicionário).  
 **Ideia:** conte as setas que chegam em cada nó (`count`). Repita: tire um nó com `count == 0` e diminua o `count` dos vizinhos. Com `PriorityQueue` sai a ordem lexicograficamente menor.  
-**Base:** PC039 (Rare Order).
+**Base:** PC039 (Rare Order, nós = **letras**) · `topoSort` na seção 8 (nós = **números 1..n**).  
+**Não confundir com M12:** Kahn só funciona **sem ciclos** (com ciclo ele para antes e sobra nó). Se o grafo tem ciclos e a pergunta é "quem alcança quem" ou "agrupar", é M12.
 | Variação | O que mudar |
 |---|---|
-| ordem **lexicográfica** menor | já usa `PriorityQueue` |
-| detectar ciclo / impossível | se `sb.length() < número de nós` → impossível |
-| tarefas com duração (tempo mínimo total) | `es[v] = max(es[v], es[u] + dur[u])` dentro do Kahn |
-| nós são números `1..n` | troque `Character` por `Integer` e `count[c - 'A']` por `count[c]` |
+| nós são números `1..n`, pares `a b` | `topoSort` (seção 8); leitura `map.get(a).add(b)` |
+| ordem **lexicográfica** menor | já usa `PriorityQueue` (qualquer ordem: `ArrayDeque`) |
+| detectar ciclo / `IMPOSSIBLE` | `topoSort` devolve `null` (no PC039: `sb.length() <` nº de letras) |
+| a ordem é **única**? | única só se a fila **nunca** tem 2 ou mais nós ao mesmo tempo |
+| tarefas com duração (tempo total mínimo) | percorra `order`: `es[v] = max(es[v], es[u] + dur[u])`; resposta = `max(es[v] + dur[v])` |
+| maior caminho no DAG (nº de nós) | percorra `order`: `best[v] = max(best[v], best[u] + 1)` |
 
 ### M12 — Componentes fortemente conexas (Kosaraju)
 **Tema:** agrupar os nós em que **todos alcançam todos** e transformar o grafo num DAG.  
@@ -1622,6 +1625,34 @@ static int[] minCoinsUnbounded(int[] values, int maxV){
 // PC030: valores em unidades de 5c ("0.95" -> tira o ponto -> 95 / 5 = 19)
 //   for (t = price; t <= total; t++) if (pay[t] < INF && change[t - price] < INF)
 //       best = Math.min(best, pay[t] + change[t - price]);
+```
+
+### Ordenação topológica com números (M11)
+```java
+// Kahn com nós 1..n. Devolve a ordem (a menor lexicográfica) ou null se há ciclo.
+// map = vizinhos SEM peso (seção 1); HashSet ignora a mesma aresta repetida
+static ArrayList<Integer> topoSort(int nRooms, HashMap<Integer, HashSet<Integer>> map){
+    int[] count = new int[nRooms + 1];                  // arestas que chegam
+    for (int u = 1; u <= nRooms; u++){
+        for (int v : map.get(u)) count[v]++;
+    }
+    PriorityQueue<Integer> q = new PriorityQueue<>();  // qualquer ordem: ArrayDeque
+    for (int u = 1; u <= nRooms; u++){
+        if (count[u] == 0) q.add(u);
+    }
+    ArrayList<Integer> order = new ArrayList<>();
+    while (!q.isEmpty()){
+        // ordem única? só se aqui q.size() == 1 sempre
+        int u = q.poll();
+        order.add(u);
+        for (int v : map.get(u)){
+            count[v]--;
+            if (count[v] == 0) q.add(v);
+        }
+    }
+    if (order.size() < nRooms) return null;             // sobrou nó: tem ciclo
+    return order;
+}
 ```
 
 ### Dijkstra em grafo com pesos (M13)

@@ -936,7 +936,7 @@ bfbf
 4 0
 ```
 → `1 2 3 4`
-**Mude:** `Character` → `Integer`, `count[c - 'A']` → `count[c]`, e a linha "detectar ciclo" do M11.
+**Mude:** use o `topoSort` da seção 8 (nós 1..n); só escreva a leitura dos pares e a saída (`null` → `IMPOSSIBLE`). Para treinar mais: refaça a partir do PC039 trocando letras por números.
 
 ---
 
