@@ -10,7 +10,7 @@
 `HashMap<Integer, HashSet<Integer>> map` (vizinhos) · `long[] distances` ·
 DP **top-down** (`aux/rec/solve` + `dp` cheio de `-1`) · só `BufferedReader` + `next()` ·
 `out.close()` no fim · **uma instrução por linha**, comentários curtos em inglês.
-`exNN` = onde já resolvi algo igual (olhe lá primeiro).
+`exNN` = onde já resolvi algo igual (olhe lá primeiro). **Treino:** `TREINO.md` (problemas novos).
 Cada algoritmo tem: **Para quê / Ideia / Armadilha** e depois o código.
 
 ---
@@ -92,6 +92,7 @@ static int[] dy = {0, 0, 1, -1};
 | juntar adjacentes, ordem das operações | DP intervalo | 4 | ex27 |
 | duas strings, palíndromo, transformar | LCS / edit | 4 | ex29 |
 | tomar/pular em 2 sequências | `dp[i][j]` | 4 | ex26 |
+| troco / moedas limitadas ou ilimitadas | min moedas + binary splitting | 4 | ex31 (PC030) |
 | "quantas maneiras", turnos | DP contagem | 5 | ex33 |
 | escolher k itens com espaçamento | `rec(b, c)` skip/take | 5 | ex34 |
 | jogo, "winning/losing position" | memo `HashMap<String,Boolean>` | 5 | ex35 |
@@ -314,8 +315,22 @@ static int edit(int i, int j, String a, String b, int[][] dp){
     int insert = edit(i, j + 1, a, b, dp);
     return dp[i][j] = 1 + Math.min(replace, Math.min(delete, insert));
 }
-// ex29: nMoves(i,j): base i>=j -> 0; equal -> nMoves(i+1,j-1);
-//   else 1 + min(replace(i+1,j-1), insert(i+1,j), delete(i,j-1))
+```
+**ex29 (palíndromo com add / remove / replace) — olhar as pontas `i` e `j`:**
+```java
+// dp[n][n] filled with -1.   Time O(n^2)   Space O(n^2)
+static int nMoves(int i, int j, int[][] dp, String s){
+    if (i >= j) return 0;
+    if (dp[i][j] != -1) return dp[i][j];
+    if (s.charAt(i) == s.charAt(j)){
+        return dp[i][j] = nMoves(i + 1, j - 1, dp, s);
+    }
+    int replace = nMoves(i + 1, j - 1, dp, s);
+    int insert = nMoves(i + 1, j, dp, s);
+    int delete = nMoves(i, j - 1, dp, s);
+    return dp[i][j] = 1 + Math.min(replace, Math.min(insert, delete));
+}
+// Only insertions: n - lcs(0, 0, s, reverse(s)).   Only edit between two strings: edit().
 ```
 
 ### DP em intervalo — ex27 (Mixtures)
@@ -343,6 +358,27 @@ static long aux(int i, int j, int[] prefix, long[][] dp){
 > **Ideia:** `dp[i][j]` = melhor usando os `i` primeiros de A e os `j` primeiros de B.
 > Opções: casar `(i-1,j-1)` somando o produto, pular um de A, pular um de B.
 > **Armadilha:** inicialize com um "−infinito" e use `long` (produto de dois `int` estoura).
+> O ex26 obriga **pelo menos um par**. Com "exatamente K pares": acrescente uma dimensão `c`.
+```java
+// Time O(n*m)   Space O(n*m).   maximum dot product of two subsequences
+static long maxDot(long[] a, long[] b){
+    int n = a.length;
+    int m = b.length;
+    long[][] dp = new long[n + 1][m + 1];
+    for (int i = 0; i <= n; i++){
+        Arrays.fill(dp[i], Integer.MIN_VALUE);
+    }
+    for (int i = 1; i <= n; i++){
+        for (int j = 1; j <= m; j++){
+            long currentProduct = a[i - 1] * b[j - 1];
+            long takeBoth = Math.max(currentProduct, dp[i - 1][j - 1] + currentProduct);
+            long skipOne = Math.max(dp[i - 1][j], dp[i][j - 1]);
+            dp[i][j] = Math.max(takeBoth, skipOne);
+        }
+    }
+    return dp[n][m];
+}
+```
 
 ### Kadane (subarray de soma máxima) — ex21
 ```java
@@ -357,6 +393,57 @@ static long kadane(int[] a){
 }
 ```
 > **Armadilha:** todos negativos → `best` começa em `a[0]`, não em 0.
+
+### Moedas: mínimo de moedas, limitadas ou ilimitadas — PC030 (Making Change) e ex31
+> **Para quê:** "menor nº de moedas para pagar X". **Ideia:** `dp[v]` = menor nº de moedas
+> para formar exatamente `v`. **Ilimitadas:** `v` crescente, tenta cada moeda.
+> **Limitadas (`counts`):** é um knapsack 0/1 com **binary splitting** (o mesmo do ex31);
+> um pedaço de `piece` moedas vale `piece * value` e custa `piece` moedas.
+> **Troco (PC030):** pague uma nota `t >= preço` com as **suas** moedas (limitadas) e
+> receba `t - preço` em moedas **ilimitadas** do lojista; o total é
+> `pay[t] + change[t - preço]`, e a resposta é o **menor** sobre todo `t`.
+> **Armadilhas:** trabalhe em **unidades de 5c** (ou centavos inteiros): leia `"0.95"` como
+> texto, tire o ponto e converta para `int`; o troco só vale se `change[...]` for alcançável;
+> a entrada termina com seis zeros.
+```java
+// Time O(sum(log count_i) * maxV)   Space O(maxV).   INF = impossible
+static int[] minCoinsBounded(int[] values, int[] counts, int maxV){
+    int INF = 1000000000;
+    int[] dp = new int[maxV + 1];
+    Arrays.fill(dp, INF);
+    dp[0] = 0;
+    for (int i = 0; i < values.length; i++){
+        int quant = counts[i];
+        for (int b = 1; quant > 0; b <<= 1){
+            int piece = Math.min(b, quant);
+            quant -= piece;
+            int pieceValue = piece * values[i];
+            for (int v = maxV; v >= pieceValue; v--){
+                if (dp[v - pieceValue] + piece < dp[v]) dp[v] = dp[v - pieceValue] + piece;
+            }
+        }
+    }
+    return dp;
+}
+
+// Time O(maxV * coins)   Space O(maxV)
+static int[] minCoinsUnbounded(int[] values, int maxV){
+    int INF = 1000000000;
+    int[] dp = new int[maxV + 1];
+    Arrays.fill(dp, INF);
+    dp[0] = 0;
+    for (int v = 1; v <= maxV; v++){
+        for (int coin : values){
+            if (coin <= v && dp[v - coin] + 1 < dp[v]) dp[v] = dp[v - coin] + 1;
+        }
+    }
+    return dp;
+}
+// PC030: pay = minCoinsBounded(myValues, myCounts, total); change = minCoinsUnbounded(shop, total);
+//   for (t = price; t <= total; t++) if (pay[t] < INF && change[t - price] < INF)
+//       best = Math.min(best, pay[t] + change[t - price]);
+// Count ways to pay (combinations): dp[0]=1; for coin: for v = coin..X: dp[v] += dp[v-coin] (mod).
+```
 
 ---
 
@@ -1284,6 +1371,7 @@ static int edmondsKarp(List<FEdge>[] graph, int s, int t){
 | PC027 Mixtures | DP I | DP em intervalo + prefixo mod 100 | 4 | ✅ ex27 |
 | PC028 Wavio Sequence | DP I | LIS esq + LIS dir, `2·min−1` | 4 | ✅ ex28 |
 | PC029 String to Palindrome | DP I | palíndromo: olhar as pontas / `n−LCS` | 4 | ✅ ex29 |
+| PC030 Making Change | DP I | pagar com moedas limitadas + troco ilimitado: `min pay[t]+change[t-preço]` | 4 | ⬜ |
 | PC031 Book Shop II | DP I | knapsack 0/1 + binary splitting | 4 | ✅ ex31 |
 | PC033 Football Teams | DP II | contagem com estado + turno | 5 | ✅ ex33 |
 | PC034 Bridge Building | DP II | BFS p/ custo por coluna + skip/take | 5 | ✅ ex34 |
