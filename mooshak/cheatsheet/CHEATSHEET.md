@@ -5,9 +5,10 @@
 `4` DP I (PC026–031) · `5` DP II (PC033–037) · `6` Grafos I (PC038–043) ·
 `7` Grafos II (PC044–047) · `8` Templates extra · `9` Bugs + complexidades
 
-**Como esta folha funciona:** todo problema da lista tem a **solução completa** (seções 4–7),
+**Como esta folha funciona:** todo problema da lista (menos o PC030, que está na seção 8) tem a **solução completa** (seções 4–7),
 compilada e testada com os exemplos do enunciado, no meu estilo (`BufferedReader` + `next()`,
 `dp` top-down cheio de `-1`, `Node(from, to, weight)`, Javadoc com ideia + complexidade).
+Comentários e Javadocs em português; nomes de variáveis como no meu código.
 Na prova: **ache o modelo (seção 2/3) → copie a solução → mude só as linhas da tabela "o que mudar"**.
 Os blocos de código omitem o cabeçalho (imports, `in`, `st`, `out`, `next()`), que está na seção 1.
 
@@ -47,19 +48,19 @@ class exNN{
         }
     }
 
-    static int[] dx = {1, -1, 0, 0};                    // 4 directions of a grid
+    static int[] dx = {1, -1, 0, 0};                    // 4 direções do grid
     static int[] dy = {0, 0, 1, -1};
 
     /**
-     * Idea: ...
-     * Time: O(...)   Space: O(...)
+     * Ideia: ...
+     * Tempo: O(...)   Espaço: O(...)
      * @param args
      * @throws IOException
      */
     public static void main(String[] args) throws IOException{
         int n = Integer.parseInt(next());
         // ...
-        out.close();                                    // without this nothing is printed!
+        out.close();                                    // sem isso nada é impresso!
     }
 }
 ```
@@ -70,21 +71,23 @@ Vários casos: `int cases = Integer.parseInt(next()); for (int z = 0; z < cases;
 
 **Grafos — sempre leio as arestas numa `ArrayList<Node> edges` e construo o que precisar:**
 ```java
-// neighbors WITHOUT weight (BFS / DFS / Kahn / SCC). Rooms 1..n (0..n-1: i = 0; i < n)
+// vizinhos SEM peso (BFS / DFS / Kahn / SCC). Salas 1..n (0..n-1: i = 0; i < n)
 HashMap<Integer, HashSet<Integer>> map = new HashMap<>();
 for (int i = 1; i <= nRooms; i++){
-    map.put(i, new HashSet<>());                        // ALL rooms, or get() gives null
+    map.put(i, new HashSet<>());          // TODAS as salas, senão get() dá null
 }
 for (Node edge : edges){
     map.get(edge.from).add(edge.to);
-    // undirected: map.get(edge.to).add(edge.from);
-    // reversed graph: reversed.get(edge.to).add(edge.from);
+    // não dirigido: map.get(edge.to).add(edge.from);
+    // grafo invertido: reversed.get(edge.to).add(edge.from);
 }
 
-// neighbors WITH weight (Dijkstra) — as in ex45
-static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms, ArrayList<Node> edges, boolean directed){
+// vizinhos COM peso (Dijkstra); o do ex45 (PC045) só vai até nRooms - 1
+static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
+        ArrayList<Node> edges, boolean directed){
     HashMap<Integer, ArrayList<Node>> graph = new HashMap<>();
-    for (int i = 0; i <= nRooms; i++) graph.put(i, new ArrayList<>());   // works for 0..n and 1..n
+    // de 0 até nRooms: serve para salas 0..n-1 e 1..n
+    for (int i = 0; i <= nRooms; i++) graph.put(i, new ArrayList<>());
     for (Node edge : edges){
         graph.get(edge.from).add(edge);
         if (!directed) graph.get(edge.to).add(new Node(edge.to, edge.from, edge.weight));
@@ -122,23 +125,31 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms, ArrayList<Node> 
 ---
 
 ## 3. PREVISÕES — o que deve cair e o que mudar no modelo
-> O contest usa os **mesmos temas** dos conjuntos #6–#9. O mais provável: problemas **iguais ou
-> variações** destes. Cada modelo diz a **base** (solução completa nas seções 4–7) e, para cada
-> variação provável, **as linhas que mudam**. Se não estiver aqui: fluxograma no fim desta seção.
+> O contest usa os **mesmos temas** dos conjuntos #6–#9: o mais provável são problemas **iguais ou
+> variações** destes. Cada modelo tem: **Tema** (a técnica), **Quando aparece** (como o enunciado
+> costuma soar), **Ideia** (o estado/transição em uma frase), **Base** (a solução completa nas seções
+> 4–8) e a tabela **variação → o que mudar**. Nada parecido: fluxograma no fim desta seção.
 
-### M1 — Duas sequências: tomar/pular (base PC026; strings: PC029, `lcs`/`edit` na seção 8)
+### M1 — DP em duas sequências (LCS, produto escalar, edição)
+**Tema:** programação dinâmica sobre **duas** listas ou strings ao mesmo tempo.  
+**Quando aparece:** "subsequência" de A e de B na ordem original; parear elementos; maior parte comum; transformar uma string na outra; palíndromo.  
+**Ideia:** `dp[i][j]` = melhor resposta usando os `i` primeiros de A e os `j` primeiros de B. Em cada célula: **parear** `a[i-1]` com `b[j-1]`, ou **pular** um de A, ou pular um de B.  
+**Base:** PC026 (números) · PC029 (uma string só, olhando as duas pontas) · `lcs` / `edit` na seção 8.
 | Variação | O que mudar |
 |---|---|
 | maior subsequência comum (números ou chars) | `takeBoth = dp[i-1][j-1] + 1` só se `a[i-1]==b[j-1]`; `dp` começa em 0 |
 | soma dos produtos podendo ter **zero** pares | `dp` começa em **0** (não `MIN_VALUE`); tire o `Math.max(currentProduct, ...)` |
 | **mínimo** em vez de máximo | troque `max`→`min` e `MIN_VALUE`→`MAX_VALUE` (cuidado ao somar) |
-| **exatamente K** pares | estado ganha `c`: `dp[c][i][j]` (é o **TREINO 1**: faça sem olhar) |
+| **exatamente K** pares | estado ganha `c`: `dp[c][i][j]` (é o **TREINO 1.1**: faça sem olhar) |
 | transformar A em B (inserir/remover/trocar) | `edit` (seção 8) |
 | palíndromo com inserir/remover/trocar | PC029 sem mudar nada; **só inserções** → `n - lcs(s, reverso)` |
 | palíndromo só com remoções | igual a "só inserções" (mesmo número) |
 
-### M2 — DP em intervalo (base PC027)
-`aux(i, j)` = melhor custo para resolver `[i..j]`; tente todo `k` como **última** operação.
+### M2 — DP em intervalo
+**Tema:** programação dinâmica sobre um **pedaço contínuo** `[i..j]` de uma fila.  
+**Quando aparece:** juntar vizinhos até sobrar um; ordem de operações; colocar parênteses; cortar em posições dadas. O custo depende da **ordem**.  
+**Ideia:** `aux(i, j)` = melhor custo do intervalo `[i..j]`. Teste todo `k` como a **última** operação: `aux(i, k) + aux(k+1, j) + custo de juntar os dois lados`.  
+**Base:** PC027 (Mixtures).
 | Variação | O que mudar |
 |---|---|
 | multiplicação de matrizes (`p0..pn`) | sem prefixo; custo `p[i] * p[k+1] * p[j+1]` |
@@ -148,18 +159,25 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms, ArrayList<Node> 
 | partir string em palíndromos (mínimo de cortes) | `aux(i,j) = 0` se `s[i..j]` palíndromo, senão `1 + min(aux(i,k) + aux(k+1,j))` |
 | `n ≤ 100` com vários casos | `dp` **novo** dentro do laço de casos (já está) |
 
-### M3 — LIS (base PC028)
-`getMaxSeqAsc(nums, reverse)` dá, para cada `i`, o tamanho da maior subsequência estritamente crescente que **termina** em `i`.
+### M3 — Maior subsequência crescente (LIS)
+**Tema:** subsequência crescente mais longa, com busca binária (O(n log n)).  
+**Quando aparece:** "crescente", "sobe e depois desce", "maior sequência ordenada", caixas ou envelopes um dentro do outro.  
+**Ideia:** `getMaxSeqAsc(nums, reverse)` devolve, para cada `i`, o tamanho da maior subsequência **estritamente** crescente que **termina** em `i` (vindo da esquerda ou da direita).  
+**Base:** PC028 (Wavio).
 | Variação | O que mudar |
 |---|---|
 | só a maior crescente | resposta = máximo de `getMaxSeqAsc(nums, false)` |
 | bitônica (lados de tamanho diferente) | `max(left[k] + right[k] - 1)` em vez de `2*min - 1` |
-| **não-estrita** (`≤`) | na busca: `if (toCompare <= curr) left = mid + 1;` e apague o `else`/`break` |
+| **não-estrita** (`≤`) | dentro do `while`: `if (toCompare <= curr) left = mid + 1; else right = mid - 1;` |
 | decrescente | rode em `-nums[i]` |
 | soma máxima (n ≤ ~5000) | O(n²): `best[i] = a[i] + max(best[j] : j < i, a[j] < a[i])` |
 | pares (a, b): "caixas/envelopes" | ordene por `a` crescente e, com `a` igual, `b` **decrescente**; LIS em `b` |
 
-### M4 — Mochila e moedas (base PC031; moedas na seção 8)
+### M4 — Mochila (knapsack) e moedas
+**Tema:** escolher itens com **custo** e **valor** dentro de um **orçamento**.  
+**Quando aparece:** "preço máximo", "capacidade", cópias de cada item, moedas, troco, "de quantas formas pagar".  
+**Ideia:** `dp[w]` = melhor valor usando orçamento `w`. `w` **descendo** = cada item uma vez; `w` **subindo** = ilimitado. Cópias: pacotes 1, 2, 4, … (binary splitting).  
+**Base:** PC031 (Book Shop II) · `minCoinsBounded` / `minCoinsUnbounded` na seção 8.
 | Variação | O que mudar |
 |---|---|
 | 0/1 (1 cópia de cada) | sem o laço de bundles: só `for (w = budget; w >= price; w--)` |
@@ -171,18 +189,23 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms, ArrayList<Node> 
 | quantas formas (ordem importa) | `w` por **fora**, moeda por dentro |
 | `n` e `W` grandes, valores pequenos | troque os papéis: `dp[valor]` = menor preço |
 
-### M5 — Contagem com estado (base PC033)
-Estado = o que preciso saber para continuar (contadores + de quem é a vez). Base = `1` se terminou certo.
+### M5 — Contar sequências com regras (DP de contagem)
+**Tema:** contar **quantas** sequências válidas existem, com memoização.  
+**Quando aparece:** "de quantas maneiras", "quantas sequências", regras como "no máximo k seguidos", "B nunca passa A", turnos alternados.  
+**Ideia:** estado = o mínimo que preciso saber para continuar (quanto cada um já usou, de quem é a vez). Base: terminou certo → `1`. Resposta = **soma** sobre as jogadas válidas.  
+**Base:** PC033 (Football Teams).
 | Variação | O que mudar |
 |---|---|
 | módulo `1e9+7` | `acc = (acc + solve(...)) % MOD` |
-| A pode ter **no máximo d** a mais que B | `limit = Math.min(maxSeq, half - alice)` e checar `alice + i - bob <= d` |
 | sem limite de seguidos | `maxSeq = half` |
 | contar strings/sequências com restrição local | estado = `(posição, último símbolo, quantos iguais seguidos)` |
 | contar caminhos num grid com obstáculos | `dp[i][j] = dp[i-1][j] + dp[i][j-1]` (0 no obstáculo) |
 
-### M6 — Escolher k itens com espaçamento (base PC034, função `rec`)
-`rec(b, c)` = custo mínimo para colocar `b` itens a partir da coluna `c`: **pular** (`c+1`) ou **pegar** (`c + gap`).
+### M6 — Escolher k posições com distância mínima (pegar/pular)
+**Tema:** DP de **pegar ou pular** numa linha de posições.  
+**Quando aparece:** colocar `k` pontes, postes ou lojas com **pelo menos `g`** de distância entre elas; "não podem ser vizinhos".  
+**Ideia:** `rec(b, c)` = custo mínimo para colocar `b` itens a partir da coluna `c`: **pular** (`c + 1`) ou **pegar** (`custo[c] + rec(b - 1, c + gap)`).  
+**Base:** função `rec` do PC034 (Bridge Building). A BFS do PC034 só serve para calcular o custo de cada coluna.
 | Variação | O que mudar |
 |---|---|
 | custo já dado na entrada | apague as BFS; `distances[c]` = o valor lido |
@@ -190,8 +213,11 @@ Estado = o que preciso saber para continuar (contadores + de quem é a vez). Bas
 | "não podem ser vizinhos" | `gap = 2` |
 | sem número fixo de itens (house robber) | estado só `c`: `max(rec(c+1), val[c] + rec(c+gap))` |
 
-### M7 — Jogos (base PC035)
-**Ganhadora** se existe jogada para uma **perdedora**. Estado → `String key` → `HashMap<String, Boolean>`.
+### M7 — Jogos de dois jogadores (ganhadora / perdedora)
+**Tema:** memoização sobre as posições de um jogo em que os dois jogam bem.  
+**Quando aparece:** "winning/losing position", "quem ganha se os dois jogarem perfeitamente", tirar pedras, comer biscoitos.  
+**Ideia:** uma posição é **ganhadora** se existe **uma** jogada que leva a uma posição **perdedora**. Guarde cada posição numa `String key` dentro de um `HashMap<String, Boolean>`.  
+**Base:** PC035 (Chomp).
 | Variação | O que mudar |
 |---|---|
 | tirar 1..k pedras (quem não joga perde) | estado = `n` (int): `win[n] = existe x ≤ k com !win[n - x]`; `win[0] = false` |
@@ -199,16 +225,23 @@ Estado = o que preciso saber para continuar (contadores + de quem é a vez). Bas
 | vários jogos independentes juntos | Grundy: `g = mex{g(próximos)}`; ganha se XOR ≠ 0 |
 | saída "Case #k:" | copie o `println` do PC035 |
 
-### M8 — Contar números com dígitos especiais em [a, b] (base PC037)
-`f(b) - f(a - 1)`; `count(pos, estado, tight, started)` e memo só quando `!tight`.
+### M8 — DP de dígitos
+**Tema:** contar números de um **intervalo** olhando os **dígitos** (decimais ou binários).  
+**Quando aparece:** "quantos números entre a e b têm …" (soma dos dígitos, mais uns que zeros, sem dígitos iguais vizinhos). O intervalo é grande demais para testar um por um.  
+**Ideia:** resposta = `f(b) - f(a - 1)`. `f(x)` monta o número dígito a dígito com `count(pos, estado, tight, started)`. `tight` = ainda igual a `x`; memo só quando `!tight`.  
+**Base:** PC037 (This is the way).
 | Variação | O que mudar |
 |---|---|
 | **decimal** | `bits` = dígitos de `Long.toString(x)`; `limit = 9` (ou `bits[pos]`); `d` de 0 a 9 |
 | soma dos dígitos = S / divisível por K | estado = soma (ou `soma % K`) no lugar de `diff` |
-| sem dois 1 seguidos / sem dígito repetido | estado = último dígito |
+| sem dois 1 seguidos / sem dígitos vizinhos iguais | estado = último dígito |
 | "quantos zeros" com zeros à esquerda | só conte o `0` se `started` (já faz) |
 
-### M9 — Grid: BFS / flood fill (bases PC038, PC040, PC042)
+### M9 — BFS e flood fill em grid
+**Tema:** busca em largura num **mapa de caracteres**, sem pesos.  
+**Quando aparece:** menor número de passos; algo que **espalha** a partir de várias fontes; **contar regiões**, ilhas ou lagos; ciclos desenhados com `/` e `\`.  
+**Ideia:** cada célula é um nó com 4 vizinhos (`dx/dy`). BFS dá a distância em passos; flood fill marca uma região inteira.  
+**Base:** PC040 (passos, várias fontes) · PC038 (contar regiões) · PC042 (zoom 3×3, regiões fechadas).
 | Variação | Base | O que mudar |
 |---|---|---|
 | contar regiões / maior região / ilhas | PC038 | `bfs` devolve o tamanho; conte por letra ou só `#` |
@@ -216,11 +249,14 @@ Estado = o que preciso saber para continuar (contadores + de quem é a vez). Bas
 | várias fontes / espalhar (fogo, nuvem) | PC040 | já é multi-source |
 | 8 direções | todas | `dx = {1,1,1,0,0,-1,-1,-1}`, `dy = {1,0,-1,1,-1,1,0,-1}` |
 | custos 0..9 nas células | PC044 | Dijkstra (M13), não BFS |
-| lagos dentro da terra (não ligados à borda) | PC034/PC042 | flood fill a partir da borda; o que sobrar é interno |
+| lagos (água que não toca a borda) | PC042 | flood fill em `.`; região com `border == false` é lago |
 | diagonais `/` `\` | PC042 | zoom 3×3 e flood fill |
 
-### M10 — BFS em estados (base PC041)
-Estado como `String`; `HashMap<String, String> visited` guarda o caminho. Ordem das operações = desempate lexicográfico.
+### M10 — BFS em estados (puzzles)
+**Tema:** BFS em que cada **nó é uma configuração** inteira, não uma célula.  
+**Quando aparece:** puzzle, tabuleiro, jarras, "menor número de movimentos para chegar à configuração X" e "imprima a sequência de movimentos".  
+**Ideia:** estado como `String`; cada operação gera um vizinho; `HashMap<String, String> visited` guarda o caminho. Testar as operações em ordem alfabética dá o caminho lexicograficamente menor.  
+**Base:** PC041 (Magic Squares).
 | Variação | O que mudar |
 |---|---|
 | outras operações | troque só as linhas que montam `a`, `b`, `c` |
@@ -228,7 +264,11 @@ Estado como `String`; `HashMap<String, String> visited` guarda o caminho. Ordem 
 | jarras de água / estados numéricos | estado = `a + "," + b`; operações = encher/esvaziar/despejar |
 | estado inalcançável | `if (!visited.containsKey(target)) out.println(-1);` |
 
-### M11 — Ordem topológica (base PC039)
+### M11 — Ordenação topológica (Kahn)
+**Tema:** ordenar os nós de um grafo **dirigido sem ciclos** respeitando as setas.  
+**Quando aparece:** "a vem antes de b", pré-requisitos, dependências, descobrir uma ordem a partir de comparações (dicionário).  
+**Ideia:** conte as setas que chegam em cada nó (`count`). Repita: tire um nó com `count == 0` e diminua o `count` dos vizinhos. Com `PriorityQueue` sai a ordem lexicograficamente menor.  
+**Base:** PC039 (Rare Order).
 | Variação | O que mudar |
 |---|---|
 | ordem **lexicográfica** menor | já usa `PriorityQueue` |
@@ -236,32 +276,48 @@ Estado como `String`; `HashMap<String, String> visited` guarda o caminho. Ordem 
 | tarefas com duração (tempo mínimo total) | `es[v] = max(es[v], es[u] + dur[u])` dentro do Kahn |
 | nós são números `1..n` | troque `Character` por `Integer` e `count[c - 'A']` por `count[c]` |
 
-### M12 — SCC → DAG (base PC043)
+### M12 — Componentes fortemente conexas (Kosaraju)
+**Tema:** agrupar os nós em que **todos alcançam todos** e transformar o grafo num DAG.  
+**Quando aparece:** grafo **dirigido com ciclos**; "pode passar várias vezes"; coletar valores num caminho; "quantas estradas faltam para todos se alcançarem".  
+**Ideia:** Kosaraju: DFS empilhando ao terminar → DFS no grafo invertido na ordem da pilha → cada árvore é um SCC. Depois trate cada SCC como um nó (DP no DAG).  
+**Base:** PC043 (Coin Collector).
 | Variação | O que mudar |
 |---|---|
 | quantos SCCs | `nComp` |
 | quantas arestas adicionar para ficar fortemente conexo | `max(#comp sem entrada, #comp sem saída)` (0 se `nComp == 1`) |
 | maior caminho em nós (não moedas) | `coins[i] = 1` |
-| "todos alcançam o nó x" | DAG: só um componente sem saída |
+| "todos alcançam o nó x" | só existe **um** componente sem saída no DAG e `x` está nele |
 
-### M13 — Dijkstra (bases PC044 grid, PC045 gargalo com estado)
+### M13 — Dijkstra (menor caminho com pesos ≥ 0)
+**Tema:** menor caminho com **pesos não negativos**, usando fila de prioridade.  
+**Quando aparece:** "menor custo/tempo/distância" com pesos diferentes; grid com custo por célula; "maximizar o menor valor do caminho" (gargalo); "pode usar K vezes um desconto".  
+**Ideia:** a fila tira sempre o nó de menor distância **total** desde o início; entrada com distância maior que a guardada é velha → `continue`. Orçamento K: o estado vira `(sala, usados)`.  
+**Base:** PC044 (grid) · PC045 (gargalo + K renovações) · `dijkstra` na seção 8 (grafo com `Node`).
 | Variação | Base | O que mudar |
 |---|---|---|
 | grafo com pesos | PC044 | troque o laço dos 4 vizinhos por `for (Node edge : graph.get(node))` |
 | custo na **aresta** (não na célula) | PC044 | `newDist = d + edge.weight`; `distances[start] = 0` |
-| maximizar o menor (gargalo) | PC045 | `k = 0` ou tire a 2ª transição |
+| maximizar o menor (gargalo) | PC045 | `k = 0` (só a 1ª transição); salas 1..n → `nNodes + 1` |
 | orçamento K (descontos, pulos grátis) | PC045 | estado `[sala][usados]`; 2ª transição com o custo alterado |
 | **soma** com K grátis | PC045 | PQ **mínima**, `+` em vez de `min`, `best` cheio de `MAX_VALUE`, `best[0][0] = 0` |
 | contar caminhos mínimos | seção 8 | `cnt[v] = cnt[u]` se menor; `cnt[v] += cnt[u]` se igual |
 
-### M14 — Bellman-Ford (base PC046)
+### M14 — Bellman-Ford (pesos negativos e ciclos)
+**Tema:** menor/maior caminho quando há pesos **negativos**, detectando ciclos que deixam o valor infinito.  
+**Quando aparece:** pontuação que pode ser negativa; "arbitrariamente grande/pequeno", imprima `-1`; "pode passar várias vezes".  
+**Ideia:** relaxe **todas** as arestas `n - 1` vezes. Na rodada extra, quem ainda melhora está num ciclo: faça uma BFS a partir desses nós e veja se chega ao destino.  
+**Base:** PC046 (High Score).
 | Variação | O que mudar |
 |---|---|
 | **mínimo** com ciclo negativo | `MAX_VALUE`, `Math.min`, e `>` na detecção |
 | só "existe ciclo negativo?" | basta uma aresta que ainda melhore na rodada extra |
 | salas 0..n-1 | `distances[0] = 0`; laços de `0` a `n-1` |
 
-### M15 — Fluxo / emparelhamento (base PC047)
+### M15 — Fluxo máximo e emparelhamento
+**Tema:** fluxo máximo (Dinic) numa rede com **fonte** e **sumidouro**.  
+**Quando aparece:** emparelhar pessoas com coisas; "todos recebem um"; capacidades; caminhos que não repetem arestas.  
+**Ideia:** fonte → lado esquerdo (cap 1) → lado direito (cap 1 nos pares permitidos) → sumidouro (cap 1). Fluxo máximo = número de pares.  
+**Base:** PC047 (Book Club).
 | Variação | O que mudar |
 |---|---|
 | quantos pares no máximo | imprima `flow` |
@@ -270,7 +326,11 @@ Estado como `String`; `HashMap<String, String> visited` guarda o caminho. Ordem 
 | caminhos disjuntos em arestas | cap 1 em cada aresta (não dirigido: nos dois sentidos) |
 | capacidade no **nó** | divida `v` em `v` (entrada) e `v + n` (saída) com `addEdge(v, v + n, cap)` |
 
-### M16 — MST (Kruskal + UnionFind, seção 8)
+### M16 — Árvore geradora mínima (Kruskal)
+**Tema:** ligar **todos** os nós com o menor custo total, sem ciclos.  
+**Quando aparece:** "conectar todas as cidades/casas com custo mínimo", cabos, estradas; "aresta em toda/alguma MST".  
+**Ideia:** ordene as arestas por peso e aceite cada uma que liga dois grupos diferentes (`UnionFind`).  
+**Base:** `UnionFind` + `kruskal` na seção 8 (não há PC desse tema na lista).
 | Variação | O que mudar |
 |---|---|
 | árvore máxima | ordene decrescente |
@@ -292,11 +352,11 @@ Estado como `String`; `HashMap<String, String> visited` guarda o caminho. Ordem 
 ### PC026 The Perfect Harmony (máximo produto escalar de duas subsequências) — ex26
 ```java
 /**
- * dp[i][j] is the best dot product using the first i notes of Alice and
- * the first j notes of Bob, with at least one pair. For each cell I take
- * the pair (i-1, j-1) alone or after dp[i-1][j-1], or I skip one note of
- * one of the two sides, and keep the biggest.
- * Time: O(n*m)   Space: O(n*m)
+ * dp[i][j] é o melhor produto usando as i primeiras notas da Alice e as
+ * j primeiras do Bob, com pelo menos um par. Em cada célula eu pego o par
+ * (i-1, j-1) sozinho ou depois de dp[i-1][j-1], ou pulo uma nota de um
+ * dos lados, e fico com o maior.
+ * Tempo: O(n*m)   Espaço: O(n*m)
  * @param args
  * @throws IOException
  */
@@ -313,7 +373,7 @@ public static void main(String[] args) throws IOException{
     }
     long[][] dp = new long[n + 1][m + 1];
     for (int i = 0; i <= n; i++){
-        Arrays.fill(dp[i], Integer.MIN_VALUE);      // no pair yet
+        Arrays.fill(dp[i], Integer.MIN_VALUE);      // ainda sem par
     }
     for (int i = 1; i <= n; i++){
         for (int j = 1; j <= m; j++){
@@ -330,12 +390,12 @@ public static void main(String[] args) throws IOException{
 
 ### PC027 Mixtures (DP em intervalo) — ex27
 ```java
-// minimum smoke to mix everything in [i..j]
+// menor fumaça para misturar tudo em [i..j]
 static long aux(int i, int j, int[] prefix, long[][] dp){
     if (i == j) return 0;
     if (dp[i][j] != -1) return dp[i][j];
     long minSmoke = Long.MAX_VALUE;
-    for (int k = i; k < j; k++){                     // last mix: [i..k] with [k+1..j]
+    for (int k = i; k < j; k++){                     // última mistura: [i..k] com [k+1..j]
         long leftColor = (prefix[k + 1] - prefix[i]) % 100;
         long rightColor = (prefix[j + 1] - prefix[k + 1]) % 100;
         long total = aux(i, k, prefix, dp)
@@ -347,11 +407,11 @@ static long aux(int i, int j, int[] prefix, long[][] dp){
 }
 
 /**
- * The color of a mixed interval does not depend on the order, it is the
- * sum mod 100, so I keep a prefix array to get it in O(1). Then aux(i, j)
- * tries every split k as the last mix of the interval, recursively, with
- * memoization.
- * Time: O(n^3)   Space: O(n^2)
+ * A cor de um intervalo misturado não depende da ordem, é a soma mod 100,
+ * então guardo um vetor de prefixos para obtê-la em O(1). Depois aux(i, j)
+ * testa todo corte k como a última mistura do intervalo, recursivamente,
+ * com memoização.
+ * Tempo: O(n^3)   Espaço: O(n^2)
  * @param args
  * @throws IOException
  */
@@ -375,19 +435,19 @@ public static void main(String[] args) throws IOException{
 
 ### PC028 Wavio Sequence (LIS dos dois lados) — ex28
 ```java
-// arr[i] = size of the longest STRICTLY increasing subsequence ending at i
-// (reverse = true: coming from the right)
+// arr[i] = tamanho da maior subseq. ESTRITAMENTE crescente que termina em i
+// (reverse = true: vindo da direita)
 static int[] getMaxSeqAsc(int[] nums, boolean reverse){
     int m = nums.length;
     int[] arr = new int[m];
-    ArrayList<Integer> tail = new ArrayList<>();     // tail[len-1] = smallest end
+    ArrayList<Integer> tail = new ArrayList<>();     // tail[len-1] = menor final
     for (int j = 0; j < m; j++){
         int index = j;
         if (reverse) index = m - 1 - j;
         int curr = nums[index];
         int left = 0;
         int right = tail.size() - 1;
-        while (left <= right){                       // first position >= curr
+        while (left <= right){                       // primeira posição >= curr
             int mid = left + (right - left) / 2;
             int toCompare = tail.get(mid);
             if (toCompare < curr){
@@ -409,11 +469,11 @@ static int[] getMaxSeqAsc(int[] nums, boolean reverse){
 }
 
 /**
- * For every number I know the longest increasing sequence ending on it
- * from the left and from the right (LIS with a tail and binary search).
- * Having this number as the peak, the wavio has the same size on both
- * sides, so it is 2 * min(left, right) - 1.
- * Time: O(n log n)   Space: O(n)
+ * Para cada número eu sei a maior sequência crescente que termina nele,
+ * vindo da esquerda e vindo da direita (LIS com tail e busca binária).
+ * Com esse número como pico, a wavio tem o mesmo tamanho dos dois lados,
+ * então ela vale 2 * min(esquerda, direita) - 1.
+ * Tempo: O(n log n)   Espaço: O(n)
  * @param args
  * @throws IOException
  */
@@ -440,7 +500,7 @@ public static void main(String[] args) throws IOException{
 
 ### PC029 String to Palindrome (inserir/remover/trocar) — ex29
 ```java
-// minimum moves to make s[i..j] a palindrome
+// menor nº de operações para s[i..j] virar palíndromo
 static int nMoves(int i, int j, int[][] dp, String s){
     if (i >= j) return 0;
     if (dp[i][j] != -1) return dp[i][j];
@@ -448,16 +508,16 @@ static int nMoves(int i, int j, int[][] dp, String s){
         return dp[i][j] = nMoves(i + 1, j - 1, dp, s);
     }
     int replace = nMoves(i + 1, j - 1, dp, s);
-    int insert = nMoves(i + 1, j, dp, s);           // insert a copy of s[i] at the end
-    int delete = nMoves(i, j - 1, dp, s);           // delete s[j]
+    int insert = nMoves(i + 1, j, dp, s);           // insere uma cópia de s[i] no fim
+    int delete = nMoves(i, j - 1, dp, s);           // remove s[j]
     return dp[i][j] = 1 + Math.min(replace, Math.min(insert, delete));
 }
 
 /**
- * I compare the two edges of the substring: if they are equal I go
- * inside, if not there are three options (replace, insert, delete), and I
- * keep the cheapest one, recursively with memoization.
- * Time: O(n^2)   Space: O(n^2)
+ * Comparo as duas pontas da substring: se são iguais, entro no meio; se
+ * não, há três opções (trocar, inserir, remover) e fico com a mais
+ * barata, recursivamente com memoização.
+ * Tempo: O(n^2)   Espaço: O(n^2)
  * @param args
  * @throws IOException
  */
@@ -476,12 +536,12 @@ public static void main(String[] args) throws IOException{
 ### PC031 Book Shop II (mochila com cópias) — ex31
 ```java
 /**
- * It is a 0/1 knapsack, but each book has some copies. Instead of trying
- * every copy, I split the copies in bundles of 1, 2, 4, ..., rest (binary
- * splitting), so any amount can be made, and each bundle is one item.
- * dp[w] = max pages with total price at most w, going down on w so each
- * bundle is used once.
- * Time: O(x * sum(log k))   Space: O(x)
+ * É uma mochila 0/1, mas cada livro tem várias cópias. Em vez de testar
+ * cópia por cópia, divido as cópias em pacotes de 1, 2, 4, ..., resto
+ * (binary splitting), que formam qualquer quantidade, e cada pacote vira
+ * um item. dp[w] = máximo de páginas com preço total até w, percorrendo
+ * w de cima para baixo para usar cada pacote uma vez só.
+ * Tempo: O(x * soma(log k))   Espaço: O(x)
  * @param args
  * @throws IOException
  */
@@ -504,7 +564,7 @@ public static void main(String[] args) throws IOException{
             int bundlePrice = curr * prices[i];
             int bundleSize = curr * sizes[i];
             quant -= curr;
-            for (int w = budget; w >= bundlePrice; w--){   // DOWN: each bundle once
+            for (int w = budget; w >= bundlePrice; w--){   // DESCENDO: cada pacote uma vez
                 dp[w] = Math.max(dp[w], dp[w - bundlePrice] + bundleSize);
             }
         }
@@ -521,19 +581,19 @@ public static void main(String[] args) throws IOException{
 
 ### PC033 Football Teams (contagem com turno) — ex33
 ```java
-// number of ways to finish with alice and bob players chosen, turn 0 = Alice
+// formas de terminar tendo alice e bob escolhidos; turn 0 = vez da Alice
 static long solve(int alice, int bob, int turn, int maxSeq, int half, long[][][] dp){
     if (alice == half && bob == half) return 1;
     if (dp[alice][bob][turn] != -1) return dp[alice][bob][turn];
     long acc = 0;
     if (turn == 0){
         int limit = Math.min(maxSeq, half - alice);
-        for (int i = 1; i <= limit; i++){            // Alice picks i in a row
+        for (int i = 1; i <= limit; i++){            // Alice escolhe i seguidos
             acc += solve(alice + i, bob, 1, maxSeq, half, dp);
         }
     }
     else {
-        int limit = Math.min(maxSeq, alice - bob);  // Bob never passes Alice
+        int limit = Math.min(maxSeq, alice - bob);  // Bob nunca passa a Alice
         for (int i = 1; i <= limit; i++){
             acc += solve(alice, bob + i, 0, maxSeq, half, dp);
         }
@@ -542,11 +602,11 @@ static long solve(int alice, int bob, int turn, int maxSeq, int half, long[][][]
 }
 
 /**
- * Instead of choosing letter by letter, each turn is a whole block of
- * 1..maxSeq picks of the same kid, and then the turn changes. The state is
- * (picks of Alice, picks of Bob, whose turn), and I count the ways
- * recursively with memoization. Alice always starts.
- * Time: O(n^2 * k)   Space: O(n^2)
+ * Em vez de escolher letra por letra, cada vez é um bloco de 1..maxSeq
+ * escolhas da mesma criança, e depois a vez troca. O estado é (escolhas
+ * da Alice, escolhas do Bob, de quem é a vez), e conto as formas
+ * recursivamente com memoização. A Alice sempre começa.
+ * Tempo: O(n^2 * k)   Espaço: O(n^2)
  * @param args
  * @throws IOException
  */
@@ -571,14 +631,14 @@ public static void main(String[] args) throws IOException{
 static int[] dx = {1, -1, 0, 0};
 static int[] dy = {0, 0, 1, -1};
 
-// flood fill of the land connected to (startRow, 0); keeps the deepest row
-// of each column (north) or the highest row of each column (south)
+// flood fill da terra ligada a (startRow, 0); guarda a linha mais funda
+// de cada coluna (norte) ou a mais alta de cada coluna (sul)
 static void flood(boolean[][] land, int startRow, int[] farthest, boolean north){
     int rows = land.length;
     int cols = land[0].length;
     ArrayDeque<int[]> q = new ArrayDeque<>();
     q.add(new int[]{startRow, 0});
-    land[startRow][0] = false;                       // false = already visited
+    land[startRow][0] = false;                       // false = já visitado
     while (!q.isEmpty()){
         int[] curr = q.poll();
         int row = curr[0];
@@ -596,10 +656,10 @@ static void flood(boolean[][] land, int startRow, int[] farthest, boolean north)
     }
 }
 
-// minimum total length with b bridges left, starting at column c
+// menor comprimento total faltando b pontes, a partir da coluna c
 static int rec(int b, int c, int[][] dp, int[] distances, int gap, int cols){
     if (b == 0) return 0;
-    if (c >= cols) return 10000000;                 // impossible
+    if (c >= cols) return 10000000;                 // impossível
     if (dp[b][c] != -1) return dp[b][c];
     int skip = rec(b, c + 1, dp, distances, gap, cols);
     int take = distances[c] + rec(b - 1, c + gap, dp, distances, gap, cols);
@@ -607,12 +667,12 @@ static int rec(int b, int c, int[][] dp, int[] distances, int gap, int cols){
 }
 
 /**
- * First I find, with a BFS from the top-left and from the bottom-left,
- * the farthest piece of land of each bank in each column (lakes are not
- * reached, so they count as water). The bridge of column c has length
- * south[c] - north[c] - 1. Then a dp with memoization takes or skips each
- * column, and taking jumps gap + 1 columns.
- * Time: O(R*C + B*C)   Space: O(R*C + B*C)
+ * Primeiro acho, com uma BFS a partir do canto superior esquerdo e outra
+ * do inferior esquerdo, a terra mais distante de cada margem em cada
+ * coluna (os lagos não são alcançados, então contam como água). A ponte
+ * da coluna c tem tamanho south[c] - north[c] - 1. Depois uma dp com
+ * memoização pega ou pula cada coluna, e pegar salta gap + 1 colunas.
+ * Tempo: O(R*C + B*C)   Espaço: O(R*C + B*C)
  * @param args
  * @throws IOException
  */
@@ -646,15 +706,15 @@ public static void main(String[] args) throws IOException{
 
 ### PC035 Chomp (jogo com memo) — ex35
 ```java
-// state[i] = cookies left in row i (row 0 = bottom, the poison one)
+// state[i] = biscoitos na linha i (linha 0 = a de baixo, com o veneno)
 static boolean isWinning(int[] state, HashMap<String, Boolean> memo, int r){
     String key = Arrays.toString(state);
     if (memo.containsKey(key)) return memo.get(key);
     for (int i = 0; i < r; i++){
         if (state[i] == 0) break;
         int left = 0;
-        if (i == 0) left = 1;                        // never eat the poison
-        for (; left < state[i]; left++){             // eat (i, left) and up-right
+        if (i == 0) left = 1;                        // nunca come o veneno
+        for (; left < state[i]; left++){             // come (i, left) e acima/direita
             int[] next = state.clone();
             for (int j = i; j < r; j++){
                 next[j] = Math.min(left, next[j]);
@@ -670,11 +730,11 @@ static boolean isWinning(int[] state, HashMap<String, Boolean> memo, int r){
 }
 
 /**
- * The table is always a "staircase", so it is described by how many
- * cookies are left in each row. A position is winning if some move leads
- * to a losing one. Only the poison left is losing (the player must eat
- * it), so I put it in the memo before starting.
- * Time: O(states * moves)   Space: O(states)
+ * A mesa é sempre uma "escada", então ela é descrita por quantos
+ * biscoitos sobram em cada linha. Uma posição é ganhadora se alguma
+ * jogada leva a uma perdedora. Só o veneno sozinho é perdedora (o
+ * jogador é obrigado a comê-lo), então coloco ela no memo antes.
+ * Tempo: O(estados * jogadas)   Espaço: O(estados)
  * @param args
  * @throws IOException
  */
@@ -704,9 +764,9 @@ public static void main(String[] args) throws IOException{
 
 ### PC037 This is the way (DP de dígitos em binário)
 ```java
-// numbers that can still be built from position pos of bits, with
-// diff = ones - zeros so far; tight = the prefix is equal to x;
-// started = a 1 was already placed (leading zeros do not count)
+// quantos números ainda dá para montar a partir da posição pos, com
+// diff = uns - zeros até agora; tight = o prefixo é igual ao de x;
+// started = já colocou um 1 (zeros à esquerda não contam)
 static long count(int pos, int diff, boolean tight, boolean started,
         int[] bits, long[][][] dp){
     if (pos == bits.length){
@@ -717,7 +777,7 @@ static long count(int pos, int diff, boolean tight, boolean started,
     if (started) s = 1;
     if (!tight && dp[pos][diff + 70][s] != -1) return dp[pos][diff + 70][s];
     int limit = 1;
-    if (tight) limit = bits[pos];                    // can not pass x
+    if (tight) limit = bits[pos];                    // não pode passar de x
     long total = 0;
     for (int d = 0; d <= limit; d++){
         boolean nowStarted = started || d == 1;
@@ -726,11 +786,11 @@ static long count(int pos, int diff, boolean tight, boolean started,
         if (nowStarted && d == 0) newDiff--;
         total += count(pos + 1, newDiff, tight && d == limit, nowStarted, bits, dp);
     }
-    if (!tight) dp[pos][diff + 70][s] = total;      // only memo the free states
+    if (!tight) dp[pos][diff + 70][s] = total;      // memo só dos estados livres
     return total;
 }
 
-// how many numbers in [1, x] have more ones than zeros
+// quantos números em [1, x] têm mais uns que zeros
 static long f(long x){
     if (x <= 0) return 0;
     String binary = Long.toBinaryString(x);
@@ -746,11 +806,11 @@ static long f(long x){
 }
 
 /**
- * Digit DP on the binary digits: f(x) counts the numbers in [1, x] with
- * more ones than zeros, building the number bit by bit from the left and
- * keeping (position, ones - zeros, still equal to x?, already started?).
- * The answer of [a, b] is f(b) - f(a - 1).
- * Time: O(64 * 128 * 2) per f   Space: the same
+ * DP de dígitos nos dígitos binários: f(x) conta os números em [1, x]
+ * com mais uns que zeros, montando o número bit a bit da esquerda e
+ * guardando (posição, uns - zeros, ainda igual a x?, já começou?).
+ * A resposta de [a, b] é f(b) - f(a - 1).
+ * Tempo: O(64 * 128 * 2) por f   Espaço: o mesmo
  * @param args
  * @throws IOException
  */
@@ -774,7 +834,7 @@ public static void main(String[] args) throws IOException{
 static int[] dx = {1, -1, 0, 0};
 static int[] dy = {0, 0, 1, -1};
 
-// marks every cell of the same letter connected to (i, j)
+// marca toda célula da mesma letra ligada a (i, j)
 static void bfs(char[][] grid, boolean[][] visited, int i, int j){
     int h = grid.length;
     int w = grid[0].length;
@@ -795,10 +855,11 @@ static void bfs(char[][] grid, boolean[][] visited, int i, int j){
 }
 
 /**
- * Each state is a connected component of equal letters, so for each cell
- * not visited yet I count one state of its letter and flood fill it.
- * Then I sort the letters by count (decreasing) and alphabetically.
- * Time: O(H*W)   Space: O(H*W)
+ * Cada "state" é uma componente conexa de letras iguais, então para
+ * cada célula ainda não visitada conto um state da letra dela e faço o
+ * flood fill. Depois ordeno as letras por contagem (decrescente) e por
+ * ordem alfabética.
+ * Tempo: O(H*W)   Espaço: O(H*W)
  * @param args
  * @throws IOException
  */
@@ -840,19 +901,19 @@ public static void main(String[] args) throws IOException{
 ### PC039 Rare Order (Kahn) — ex39
 ```java
 /**
- * While the words are read, I compare the current one with the last,
- * until the first different character: it gives an edge last -> current
- * in the DAG of letters (the HashSet avoids counting the same edge twice).
- * Then Kahn's algorithm: start with the letters with no incoming edge and
- * remove them, decreasing the count of the neighbors.
- * Time: O(total length + 26^2)   Space: O(26^2)
+ * Enquanto leio as palavras, comparo a atual com a anterior até o
+ * primeiro caractere diferente: ele dá uma aresta anterior -> atual no
+ * DAG de letras (o HashSet evita contar a mesma aresta duas vezes).
+ * Depois o algoritmo de Kahn: começo pelas letras sem aresta chegando e
+ * vou removendo, diminuindo a contagem dos vizinhos.
+ * Tempo: O(tamanho total + 26^2)   Espaço: O(26^2)
  * @param args
  * @throws IOException
  */
 public static void main(String[] args) throws IOException{
     int n = Integer.parseInt(next());
     HashMap<Character, HashSet<Character>> graph = new HashMap<>();
-    int[] count = new int[26];                       // incoming edges
+    int[] count = new int[26];                       // arestas que chegam
     String last = "";
     for (int i = 0; i < n; i++){
         String current = next();
@@ -871,7 +932,7 @@ public static void main(String[] args) throws IOException{
         }
         last = current;
     }
-    PriorityQueue<Character> q = new PriorityQueue<>();   // smallest first if ties
+    PriorityQueue<Character> q = new PriorityQueue<>();   // a menor primeiro no empate
     for (char c : graph.keySet()){
         if (count[c - 'A'] == 0) q.add(c);
     }
@@ -895,10 +956,10 @@ static int[] dx = {1, -1, 0, 0};
 static int[] dy = {0, 0, 1, -1};
 
 /**
- * I do a BFS with the queue starting with all the cells that have cloud
- * (multi-source, distance 0). The distance of a cell is the day the cloud
- * gets there, so for the airports I keep the smallest and the biggest.
- * Time: O(R*C)   Space: O(R*C)
+ * Faço uma BFS com a fila começando com todas as células com nuvem
+ * (várias fontes, distância 0). A distância de uma célula é o dia em
+ * que a nuvem chega nela, então nos aeroportos guardo a menor e a maior.
+ * Tempo: O(R*C)   Espaço: O(R*C)
  * @param args
  * @throws IOException
  */
@@ -911,7 +972,7 @@ public static void main(String[] args) throws IOException{
     for (int i = 0; i < r; i++){
         grid[i] = next().toCharArray();
         for (int j = 0; j < c; j++){
-            distances[i][j] = -1;                    // not reached
+            distances[i][j] = -1;                    // não alcançado
             if (grid[i][j] == '#'){
                 distances[i][j] = 0;
                 q.add(new int[]{i, j});
@@ -933,7 +994,7 @@ public static void main(String[] args) throws IOException{
             int nj = j + dy[k];
             if (ni < 0 || ni >= r || nj < 0 || nj >= c) continue;
             if (distances[ni][nj] != -1) continue;
-            distances[ni][nj] = distances[i][j] + 1;   // mark when adding
+            distances[ni][nj] = distances[i][j] + 1;   // marca ao enfileirar
             q.add(new int[]{ni, nj});
         }
     }
@@ -945,12 +1006,12 @@ public static void main(String[] args) throws IOException{
 ### PC041 Magic Squares (BFS em estados) — ex41
 ```java
 /**
- * Each configuration (a String of 8 digits) is a node, and the moves A, B
- * and C are the edges. A BFS from "12345678" gives the smallest number of
- * moves, and since I always try A, then B, then C, the first path found
- * to each state is also the lexicographically smallest. The visited map
- * keeps the path to each state.
- * Time: O(8! * 8)   Space: O(8!)
+ * Cada configuração (uma String de 8 dígitos) é um nó, e os movimentos
+ * A, B e C são as arestas. Uma BFS a partir de "12345678" dá o menor
+ * número de movimentos e, como sempre testo A, depois B, depois C, o
+ * primeiro caminho achado para cada estado também é o lexicograficamente
+ * menor. O mapa visited guarda o caminho até cada estado.
+ * Tempo: O(8! * 8)   Espaço: O(8!)
  * @param args
  * @throws IOException
  */
@@ -999,11 +1060,11 @@ static int[] dx = {1, -1, 0, 0};
 static int[] dy = {0, 0, 1, -1};
 
 /**
- * I zoom each cell into 3x3 pixels and draw the slash as 3 blocked
- * pixels ('/' = the anti-diagonal, '\' = the diagonal). Now the paths of
- * the maze are the free regions with 4 neighbors: a flood fill that never
- * touches the border is a cycle, and its size is 3 pixels per square.
- * Time: O(9*R*C)   Space: O(9*R*C)
+ * Amplio cada célula em 3x3 pixels e desenho a barra como 3 pixels
+ * bloqueados ('/' = antidiagonal, '\' = diagonal). Agora os caminhos do
+ * labirinto são as regiões livres com 4 vizinhos: um flood fill que
+ * nunca toca a borda é um ciclo, e o tamanho dele é 3 pixels por quadrado.
+ * Tempo: O(9*R*C)   Espaço: O(9*R*C)
  * @param args
  * @throws IOException
  */
@@ -1040,7 +1101,7 @@ public static void main(String[] args) throws IOException{
                     int ni = current[0] + dx[k];
                     int nj = current[1] + dy[k];
                     if (ni < 0 || ni >= h || nj < 0 || nj >= w){
-                        border = true;                 // the path leaves the maze
+                        border = true;                 // o caminho sai do labirinto
                         continue;
                     }
                     if (blocked[ni][nj] || visited[ni][nj]) continue;
@@ -1062,7 +1123,7 @@ public static void main(String[] args) throws IOException{
 
 ### PC043 Coin Collector (Kosaraju + DP no DAG)
 ```java
-// (1) DFS that pushes the room when it FINISHES
+// (1) DFS que empilha a sala quando TERMINA
 static void dfs1(int u, HashMap<Integer, HashSet<Integer>> map,
         boolean[] visited, ArrayDeque<Integer> stack){
     visited[u] = true;
@@ -1072,7 +1133,7 @@ static void dfs1(int u, HashMap<Integer, HashSet<Integer>> map,
     stack.push(u);
 }
 
-// (3) DFS on the reversed graph: everything reached is the same SCC
+// (3) DFS no grafo invertido: tudo que alcança é do mesmo SCC
 static void dfs2(int u, HashMap<Integer, HashSet<Integer>> reversed, int[] comp, int c){
     comp[u] = c;
     for (int v : reversed.get(u)){
@@ -1081,12 +1142,12 @@ static void dfs2(int u, HashMap<Integer, HashSet<Integer>> reversed, int[] comp,
 }
 
 /**
- * Inside a strongly connected component I can take all the coins and come
- * back, so I find the SCCs with Kosaraju and add the coins of each one.
- * The components form a DAG, numbered in topological order (Kosaraju
- * gives 1 to a source), so I do a dp from the last to the first:
- * best[c] = coins[c] + max best of the components it goes to.
- * Time: O(n + m)   Space: O(n + m)
+ * Dentro de uma componente fortemente conexa dá para pegar todas as
+ * moedas e voltar, então acho os SCCs com Kosaraju e somo as moedas de
+ * cada um. As componentes formam um DAG numerado em ordem topológica (o
+ * Kosaraju dá 1 a uma fonte), então faço uma dp do último para o
+ * primeiro: best[c] = moedas[c] + o maior best de onde ele vai.
+ * Tempo: O(n + m)   Espaço: O(n + m)
  * @param args
  * @throws IOException
  */
@@ -1095,7 +1156,7 @@ public static void main(String[] args) throws IOException{
         try {
             solve();
         } catch (IOException e) {}
-    }, "s", 1 << 28);                              // big stack for the recursion
+    }, "s", 1 << 28);                              // pilha grande para a recursão
     t.start();
 }
 
@@ -1142,7 +1203,7 @@ static void solve() throws IOException{
     }
     long[] best = new long[nComp + 1];
     long answer = 0;
-    for (int c = nComp; c >= 1; c--){               // successors have bigger ids
+    for (int c = nComp; c >= 1; c--){               // sucessores têm id maior
         long bestNext = 0;
         for (int d : dag.get(c)) bestNext = Math.max(bestNext, best[d]);
         best[c] = sum[c] + bestNext;
@@ -1160,12 +1221,13 @@ static void solve() throws IOException{
 ### PC044 Number Maze (Dijkstra no grid) — ex44
 ```java
 /**
- * Each cell is a node and entering a cell costs its number, so I do a
- * Dijkstra directly on the grid (BFS does not work, the costs are 0..9).
- * The priority queue keeps {distance, i, j} ordered by the TOTAL distance
- * from the start, and an entry bigger than distances[i][j] is old, so I
- * skip it. The start already counts its own number.
- * Time: O(R*C log(R*C))   Space: O(R*C)
+ * Cada célula é um nó e entrar numa célula custa o número dela, então
+ * faço um Dijkstra direto no grid (BFS não serve, os custos vão de 0 a
+ * 9). A fila de prioridade guarda {distância, i, j} ordenada pela
+ * distância TOTAL desde o início, e uma entrada maior que
+ * distances[i][j] é velha, então eu pulo. O início já conta o próprio
+ * número.
+ * Tempo: O(R*C log(R*C))   Espaço: O(R*C)
  * @param args
  * @throws IOException
  */
@@ -1212,7 +1274,8 @@ public static void main(String[] args) throws IOException{
 
 ### PC045 Complicated Traffic (gargalo com estado (sala, renovações)) — ex45
 ```java
-static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms, ArrayList<Node> edges, boolean directed) {
+static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
+        ArrayList<Node> edges, boolean directed) {
     HashMap<Integer, ArrayList<Node>> graph = new HashMap<>();
     for (int i = 0; i < nRooms; i++) graph.put(i, new ArrayList<>());
     for (Node edge : edges) {
@@ -1223,18 +1286,17 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms, ArrayList<Node> 
 }
 
 /**
- * This is a widest path problem, so I do a Dijkstra with a max priority
- * queue, where the value of a path is the smallest velocity on it. The
- * trick is that the state is not only the room, but also how many
- * renovations I already used, so I keep best[room][used] with the best
- * value found for each state. From each state I go through every road
- * of the room in two ways, without renovating it (the new value is the
- * min between the current value and the velocity) or, if there are still
- * renovations left, renovating it (the new value is the min between the
- * current value and the double of the velocity, using one more
- * renovation). In the end the answer is the best value in the last room
- * with any number of renovations used. It runs in
- * O((N*K + E*K) * log(N*K)) time and uses O(N*K + E) space.
+ * É um problema de caminho de maior gargalo, então faço um Dijkstra com
+ * fila de prioridade máxima, em que o valor de um caminho é a menor
+ * velocidade dele. O truque é que o estado não é só a sala, mas também
+ * quantas renovações já usei, então guardo best[sala][usadas] com o
+ * melhor valor de cada estado. De cada estado passo por cada estrada da
+ * sala de dois jeitos: sem renovar (o novo valor é o mínimo entre o
+ * valor atual e a velocidade) ou, se ainda há renovações, renovando (o
+ * mínimo entre o valor atual e o dobro da velocidade, usando mais uma).
+ * No fim a resposta é o melhor valor na última sala com qualquer número
+ * de renovações.
+ * Tempo: O((N*K + E*K) * log(N*K))   Espaço: O(N*K + E)
  * @param args
  * @throws IOException
  */
@@ -1288,12 +1350,12 @@ public static void main(String[] args) throws IOException{
 ### PC046 High Score (Bellman-Ford máximo + ciclo que chega a n) — ex46
 ```java
 /**
- * Bellman-Ford for the MAXIMUM score: nRooms - 1 rounds relaxing all the
- * edges (never from a room not reached yet, Long.MIN_VALUE). Then one
- * extra round: an edge that still improves is on (or after) a positive
- * cycle, so I put its end in a queue and do a BFS from all of them. If
- * the BFS reaches room n the score is infinite (-1).
- * Time: O(n*m)   Space: O(n + m)
+ * Bellman-Ford para o score MÁXIMO: nRooms - 1 rodadas relaxando todas
+ * as arestas (nunca a partir de sala não alcançada, Long.MIN_VALUE).
+ * Depois uma rodada extra: uma aresta que ainda melhora está num ciclo
+ * positivo (ou depois dele), então coloco o destino numa fila e faço uma
+ * BFS a partir de todos. Se a BFS chega na sala n, o score é infinito.
+ * Tempo: O(n*m)   Espaço: O(n + m)
  * @param args
  * @throws IOException
  */
@@ -1308,7 +1370,7 @@ public static void main(String[] args) throws IOException{
         edges.add(new Node(from, to, weight));
     }
     long[] distances = new long[nRooms + 1];
-    Arrays.fill(distances, Long.MIN_VALUE);          // MIN = not reached
+    Arrays.fill(distances, Long.MIN_VALUE);          // MIN = não alcançado
     distances[1] = 0;
     for (int i = 0; i < nRooms - 1; i++){
         for (Node edge : edges){
@@ -1326,7 +1388,7 @@ public static void main(String[] args) throws IOException{
         map.get(edge.from).add(edge.to);
     }
     ArrayDeque<Integer> queue = new ArrayDeque<>();
-    for (Node edge : edges){                         // extra round, no update
+    for (Node edge : edges){                         // rodada extra, sem atualizar
         if (distances[edge.from] != Long.MIN_VALUE){
             if (distances[edge.to] < distances[edge.from] + edge.weight){
                 queue.add(edge.to);
@@ -1375,7 +1437,7 @@ static class MaxFlow {
 
     public void addEdge(int from, int to, int cap) {
         graph[from].add(new Edge(to, graph[to].size(), cap));
-        graph[to].add(new Edge(from, graph[from].size() - 1, 0)); // reverse edge
+        graph[to].add(new Edge(from, graph[from].size() - 1, 0)); // aresta reversa
     }
 
     boolean bfs() {
@@ -1429,23 +1491,23 @@ static class MaxFlow {
 }
 
 /**
- * Each person gives one book and receives one, so everyone gets a new book
- * if and only if there is a perfect matching between the people (left)
- * and the books (right), where person A can be matched to the book of B
- * when A likes it. I solve it with max flow: source -> every person (1),
- * person A -> book of B for each declaration (1), book -> sink (1). If the
- * max flow is equal to the number of people the answer is YES, else NO.
- * (A never likes his own book, so a perfect matching is a set of cycles.)
- * Time: O(E * sqrt(V)) per case with Dinic   Space: O(V + E)
+ * Cada pessoa dá um livro e recebe um, então todos ganham um livro novo
+ * se e só se existe um emparelhamento perfeito entre as pessoas
+ * (esquerda) e os livros (direita), em que A pode ficar com o livro de B
+ * se A gosta dele. Resolvo com fluxo máximo: fonte -> cada pessoa (1),
+ * pessoa A -> livro de B para cada declaração (1), livro -> sumidouro
+ * (1). Se o fluxo máximo é igual ao número de pessoas: YES, senão NO.
+ * (Ninguém gosta do próprio livro: o emparelhamento forma ciclos.)
+ * Tempo: O(E * sqrt(V)) por caso com Dinic   Espaço: O(V + E)
  */
 public static void main(String[] args) throws IOException{
     int nCases = Integer.parseInt(next());
     for (int z = 0; z < nCases; z++){
         int nPeople = Integer.parseInt(next());
         int nEdges = Integer.parseInt(next());
-        // 0 ... nPeople-1 : people
-        // nPeople ... 2*nPeople-1 : books
-        // 2*nPeople ... 2*nPeople+1 : source and sink
+        // 0 ... nPeople-1 : pessoas
+        // nPeople ... 2*nPeople-1 : livros
+        // 2*nPeople ... 2*nPeople+1 : fonte e sumidouro
         int totalNodes = nPeople * 2 + 2;
         int source = totalNodes - 2;
         int sink = totalNodes - 1;
@@ -1476,7 +1538,7 @@ public static void main(String[] args) throws IOException{
 
 ### LCS e distância de edição (M1)
 ```java
-// dp[a.length()][b.length()] filled with -1.   Time O(n*m)
+// dp[a.length()][b.length()] cheio de -1.   Tempo O(n*m)
 static int lcs(int i, int j, String a, String b, int[][] dp){
     if (i == a.length() || j == b.length()) return 0;
     if (dp[i][j] != -1) return dp[i][j];
@@ -1488,7 +1550,7 @@ static int lcs(int i, int j, String a, String b, int[][] dp){
     return dp[i][j] = Math.max(skipA, skipB);
 }
 
-// insert / remove / replace cost 1
+// inserir / remover / trocar custam 1
 static int edit(int i, int j, String a, String b, int[][] dp){
     if (i == a.length()) return b.length() - j;
     if (j == b.length()) return a.length() - i;
@@ -1505,7 +1567,7 @@ static int edit(int i, int j, String a, String b, int[][] dp){
 
 ### Moedas: mínimo com limitadas / ilimitadas (M4, PC030)
 ```java
-// dp[v] = minimum coins to make exactly v (INF = impossible)
+// dp[v] = menor nº de moedas para formar exatamente v (INF = impossível)
 static int[] minCoinsBounded(int[] values, int[] counts, int maxV){
     int INF = 1000000000;
     int[] dp = new int[maxV + 1];
@@ -1513,7 +1575,7 @@ static int[] minCoinsBounded(int[] values, int[] counts, int maxV){
     dp[0] = 0;
     for (int i = 0; i < values.length; i++){
         int quant = counts[i];
-        for (int b = 1; quant > 0; b <<= 1){          // binary splitting, as PC031
+        for (int b = 1; quant > 0; b <<= 1){          // binary splitting, como no PC031
             int piece = Math.min(b, quant);
             quant -= piece;
             int pieceValue = piece * values[i];
@@ -1537,20 +1599,20 @@ static int[] minCoinsUnbounded(int[] values, int maxV){
     }
     return dp;
 }
-// PC030: values in units of 5c ("0.95" -> remove the dot -> 95 / 5 = 19)
+// PC030: valores em unidades de 5c ("0.95" -> tira o ponto -> 95 / 5 = 19)
 //   for (t = price; t <= total; t++) if (pay[t] < INF && change[t - price] < INF)
 //       best = Math.min(best, pay[t] + change[t - price]);
 ```
 
 ### Dijkstra em grafo com pesos (M13)
 ```java
-// Time O((V+E) log V).   not reached = Long.MAX_VALUE
+// Tempo O((V+E) log V).   não alcançado = Long.MAX_VALUE
 static long[] dijkstra(HashMap<Integer, ArrayList<Node>> graph, int start, int nRooms){
     long[] distances = new long[nRooms + 1];
     Arrays.fill(distances, Long.MAX_VALUE);
     distances[start] = 0;
     PriorityQueue<long[]> pq = new PriorityQueue<>((a, b) -> Long.compare(a[0], b[0]));
-    pq.add(new long[]{0, start});                      // {distance, room}
+    pq.add(new long[]{0, start});                      // {distância, sala}
     while (!pq.isEmpty()){
         long[] current = pq.poll();
         int node = (int) current[1];
@@ -1565,14 +1627,16 @@ static long[] dijkstra(HashMap<Integer, ArrayList<Node>> graph, int start, int n
     }
     return distances;
 }
-// Count shortest paths: cnt[start] = 1; smaller -> cnt[v] = cnt[u]; equal -> cnt[v] += cnt[u].
-// CF 567E: d1 from s, d2 from t on the REVERSED graph, D = d1[t]; edge (u,v,w) is on a
-//   shortest path if d1[u] + w + d2[v] == D, on ALL of them if also cnt1[u]*cnt2[v] == cnt1[t].
+// Contar caminhos mínimos: cnt[start] = 1;
+//   menor -> cnt[v] = cnt[u]; igual -> cnt[v] += cnt[u].
+// CF 567E: d1 a partir de s, d2 a partir de t no grafo INVERTIDO, D = d1[t].
+//   A aresta (u,v,w) está em um caminho mínimo se d1[u] + w + d2[v] == D,
+//   e em TODOS eles se também cnt1[u] * cnt2[v] == cnt1[t].
 ```
 
 ### Floyd-Warshall (todos os pares, n ≤ ~400)
 ```java
-// d[i][i] = 0, no edge = Long.MAX_VALUE / 4
+// d[i][i] = 0, sem aresta = Long.MAX_VALUE / 4
 static void floyd(long[][] d, int n){
     for (int k = 0; k < n; k++){
         for (int i = 0; i < n; i++){
@@ -1616,10 +1680,10 @@ static class UnionFind{
     }
 }
 
-// Time O(E log E).   returns -1 if disconnected
+// Tempo O(E log E).   devolve -1 se desconexo
 static long kruskal(int nRooms, ArrayList<Node> edges){
     ArrayList<Node> sorted = new ArrayList<>(edges);
-    sorted.sort((a, b) -> Integer.compare(a.weight, b.weight));   // maximum: b, a
+    sorted.sort((a, b) -> Integer.compare(a.weight, b.weight));   // árvore máxima: (b, a)
     UnionFind uf = new UnionFind(nRooms + 1);
     long sum = 0;
     int count = 0;
@@ -1639,9 +1703,9 @@ static long kruskal(int nRooms, ArrayList<Node> edges){
 static int[] tin;
 static int[] low;
 static int timer;
-static HashMap<Integer, ArrayList<int[]>> adj;          // adj.get(u) = {v, edgeId}
-static boolean[] isBridge;                              // by edge id
-static boolean[] isArt;                                 // by room
+static HashMap<Integer, ArrayList<int[]>> adj;          // adj.get(u) = {v, idAresta}
+static boolean[] isBridge;                              // por id de aresta
+static boolean[] isArt;                                 // por sala
 
 static void dfsBridge(int u, int parentEdge){
     tin[u] = ++timer;
@@ -1649,7 +1713,7 @@ static void dfsBridge(int u, int parentEdge){
     int children = 0;
     for (int[] e : adj.get(u)){
         int v = e[0];
-        if (e[1] == parentEdge) continue;               // id, not room: parallel edges ok
+        if (e[1] == parentEdge) continue;               // id, não sala: arestas paralelas ok
         if (tin[v] != 0){
             low[u] = Math.min(low[u], tin[v]);
         }
@@ -1663,13 +1727,14 @@ static void dfsBridge(int u, int parentEdge){
     }
     if (parentEdge == -1 && children > 1) isArt[u] = true;
 }
-// build: for id: adj.get(from).add(new int[]{to, id}); adj.get(to).add(new int[]{from, id});
-// run:   for r = 1..n: if (tin[r] == 0) dfsBridge(r, -1);
+// montar: para cada id: adj.get(from).add(new int[]{to, id});
+//                       adj.get(to).add(new int[]{from, id});
+// rodar: para r = 1..n: if (tin[r] == 0) dfsBridge(r, -1);
 ```
 
 ### Bitmask (n ≤ 20): TSP
 ```java
-// call tsp(1, 0, ...) with dp[1 << n][n] filled with -1
+// chame tsp(1, 0, ...) com dp[1 << n][n] cheio de -1
 static long tsp(int mask, int cur, int n, long[][] w, long[][] dp){
     if (mask == (1 << n) - 1) return w[cur][0];
     if (dp[mask][cur] != -1) return dp[mask][cur];
@@ -1696,7 +1761,7 @@ static long tsp(int mask, int cur, int n, long[][] w, long[][] dp){
 - Bellman-Ford: `nRooms - 1` rodadas (não `nEdges`). Dijkstra não aceita peso negativo.
 - `visited[sala]` com estado extra está **errado**: (sala, k) é outro estado (PC045).
 - Recursão funda → Thread com stack grande (PC043). `out.close()` no fim. Formato exato da saída.
-- Não chame variável de `next` (já existe o método `next()`): use `neighbor`.
+- Variável chamada `next` (PC035, PC044) compila, mas esconde o método `next()` dentro do bloco: prefira `neighbor`.
 
 | Algoritmo | Tempo | Cabe se |
 |---|---|---|

@@ -23,8 +23,9 @@ Se só tiver ~1h30: C → 2.1 → 13.1 → 9.1 → reler a seção 9.
 1. 10 min: refazer o `TREINO` **C** sem olhar as respostas.
 2. **Simulado S2** (`TREINO` seção E): 3.4, 5.1, 11.1, 14.1 em 1h30, só com a folha impressa.
 3. 30 min: corrigir e anotar **na folha** a linha que faltou em cada erro.
-4. **Imprimir** a CHEATSHEET com fonte de código de 8–9 pt. Ordem de prioridade se precisar cortar:
-   seções 2, 3, 9, 4–7 e, por último, a 8.
+4. **Imprimir o `CHEATSHEET.pdf`**: 24 páginas A4, já no tamanho certo (escala 100%, "tamanho real",
+   sem "ajustar à página"). Sobra 1 página do limite de 25 para anotações à mão.
+   Se editar o `.md`, gere o PDF de novo: `python3 gerar_pdf.py CHEATSHEET.md CHEATSHEET.pdf 10 9.2 "CHEATSHEET Contest #2 (CC3032)"`.
 
 ## Antes da prova
 Nada novo depois do almoço. Só reler a seção 0 (estratégia) e a seção 3 em diagonal.
