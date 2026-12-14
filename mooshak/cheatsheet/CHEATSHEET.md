@@ -247,7 +247,7 @@ Estado como `String`; `HashMap<String, String> visited` guarda o caminho. Ordem 
 ### M13 — Dijkstra (bases PC044 grid, PC045 gargalo com estado)
 | Variação | Base | O que mudar |
 |---|---|---|
-| grafo com pesos | PC044 | troque o `for k < 4` por `for (Node edge : graph.get(node))` |
+| grafo com pesos | PC044 | troque o laço dos 4 vizinhos por `for (Node edge : graph.get(node))` |
 | custo na **aresta** (não na célula) | PC044 | `newDist = d + edge.weight`; `distances[start] = 0` |
 | maximizar o menor (gargalo) | PC045 | `k = 0` ou tire a 2ª transição |
 | orçamento K (descontos, pulos grátis) | PC045 | estado `[sala][usados]`; 2ª transição com o custo alterado |
@@ -1157,53 +1157,54 @@ static void solve() throws IOException{
 
 ## 7. Grafos II — soluções completas
 
-### PC044 Number Maze (Dijkstra no grid)
+### PC044 Number Maze (Dijkstra no grid) — ex44
 ```java
-static int[] dx = {1, -1, 0, 0};
-static int[] dy = {0, 0, 1, -1};
-
 /**
- * Each cell is a node and entering a cell costs its number, so it is a
- * Dijkstra on the grid (BFS does not work, the costs are 0..9). The
- * distance of the start already counts its own number.
+ * Each cell is a node and entering a cell costs its number, so I do a
+ * Dijkstra directly on the grid (BFS does not work, the costs are 0..9).
+ * The priority queue keeps {distance, i, j} ordered by the TOTAL distance
+ * from the start, and an entry bigger than distances[i][j] is old, so I
+ * skip it. The start already counts its own number.
  * Time: O(R*C log(R*C))   Space: O(R*C)
  * @param args
  * @throws IOException
  */
 public static void main(String[] args) throws IOException{
-    int cases = Integer.parseInt(next());
-    for (int z = 0; z < cases; z++){
+    int nCases = Integer.parseInt(next());
+    for (int z = 0; z < nCases; z++) {
         int rows = Integer.parseInt(next());
         int cols = Integer.parseInt(next());
-        int[][] maze = new int[rows][cols];
-        for (int i = 0; i < rows; i++){
-            for (int j = 0; j < cols; j++){
-                maze[i][j] = Integer.parseInt(next());
+        int[][] grid = new int[rows][cols];
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                grid[r][c] = Integer.parseInt(next());
             }
         }
         int[][] distances = new int[rows][cols];
-        for (int[] row : distances) Arrays.fill(row, Integer.MAX_VALUE);
-        distances[0][0] = maze[0][0];
+        for (int[] row : distances) {
+            Arrays.fill(row, Integer.MAX_VALUE);
+        }
+        distances[0][0] = grid[0][0];
         PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) -> Integer.compare(a[0], b[0]));
-        pq.add(new int[]{maze[0][0], 0, 0});          // {distance, row, col}
-        while (!pq.isEmpty()){
-            int[] current = pq.poll();
-            int d = current[0];
-            int i = current[1];
-            int j = current[2];
-            if (d > distances[i][j]) continue;          // old entry
-            for (int k = 0; k < 4; k++){
-                int ni = i + dx[k];
-                int nj = j + dy[k];
-                if (ni < 0 || ni >= rows || nj < 0 || nj >= cols) continue;
-                int newDist = d + maze[ni][nj];
-                if (newDist < distances[ni][nj]){
-                    distances[ni][nj] = newDist;
-                    pq.add(new int[]{newDist, ni, nj});
+        pq.add(new int[]{grid[0][0],0, 0});
+        while(!pq.isEmpty()){
+            int[] curr = pq.remove();
+            int dist = curr[0];
+            int i = curr[1];
+            int j = curr[2];
+            if (dist > distances[i][j]) continue;
+            for (int[] next : new int[][]{{i-1,j},{i+1,j},{i,j-1},{i,j+1}}) {
+                int nextI = next[0];
+                int nextJ = next[1];
+                if (nextI<0||nextI>=rows||nextJ<0||nextJ>=cols) continue;
+                int newDist = dist + grid[nextI][nextJ];
+                if (newDist < distances[nextI][nextJ]) {
+                    distances[nextI][nextJ] = newDist;
+                    pq.add(new int[]{newDist, nextI, nextJ});
                 }
             }
         }
-        out.println(distances[rows - 1][cols - 1]);
+        out.println(distances[rows-1][cols-1]);
     }
     out.close();
 }
