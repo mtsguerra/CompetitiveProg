@@ -1,236 +1,292 @@
-# CHEATSHEET — Contest #2 (DP I/II + Grafos I/II) — Java
+# CHEATSHEET — Contest #2 (DP I/II + Grafos I/II) — Java, no MEU estilo
 
-**Sumário (procure pelo número):**
-`0` Estratégia da prova · `1` Esqueleto Java + IO · `2` Reconhecer o problema (palavra-chave → técnica) ·
-`3` DP I · `4` DP II · `5` Grafos I · `6` Grafos II · `7` Complexidades · `8` Bugs clássicos
+**Sumário:** `0` Estratégia · `1` Meu esqueleto + IO · `2` Pista → técnica · `3` DP I · `4` DP II · `5` Grafos I · `6` Grafos II · `7` Complexidades · `8` Bugs
+
+**Meu estilo (tirado dos ex21–ex41):** `class exNN`, `StreamTokenizer` (números) ou `BufferedReader`+`StringTokenizer` (linhas/grid/strings),
+`PrintWriter out` + `out.close()`, DP **top-down** (`aux/rec/solve` estático recebendo `dp` por parâmetro, `dp` cheio de `-1`),
+BFS com `ArrayDeque<int[]>`, e um Javadoc `/** ideia ... Time O(..) Space O(..) */` em cima do `main`.
+Os arquivos `exNN` entre parênteses = onde já resolvi algo igual (olhe lá primeiro).
 
 ---
 
 ## 0. Estratégia (3h30, 5 problemas x 100 pts, pontuação PARCIAL)
-1. Primeiros 15 min: leia os 5 enunciados e as subtarefas. Ordene por facilidade.
-2. Em cada problema, faça PRIMEIRO a subtarefa pequena (força bruta, limites baixos). Pontos rápidos.
-3. Só depois a solução completa. Não passe mais de ~40 min travado num só problema.
-4. Teste com o exemplo; depois com um caso mínimo (n=1) e um máximo (estoura tempo? estoura `int`?).
-5. Faixas: 0–100 pts valem 0,30%/pt; 300–400 valem 0,20%/pt. Cada ponto cedo é o mais barato.
+1. 15 min: ler os 5 enunciados e subtarefas; ordenar por facilidade.
+2. Em cada problema: primeiro a subtarefa pequena (força bruta / limites baixos) = pontos baratos.
+3. Depois a solução completa. Máx ~40 min travado num problema só.
+4. Teste: exemplo, n=1, e um caso máximo (TLE? overflow de `int`?).
+5. 0–100 pts valem 0,30%/pt; 300–400 valem 0,20%/pt. Pontos cedo são os mais baratos.
 
 ---
 
-## 1. Esqueleto Java + IO rápido
+## 1. Meu esqueleto + IO
 ```text
-import java.io.*; import java.util.*;
-public class Main {
-    static BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
-    static StringTokenizer st;
-    static String next() throws IOException {
-        while (st == null || !st.hasMoreTokens()) st = new StringTokenizer(in.readLine());
-        return st.nextToken();
-    }
-    static int ni() throws IOException { return Integer.parseInt(next()); }
-    static long nl() throws IOException { return Long.parseLong(next()); }
-    public static void main(String[] a) throws Exception {
-        // recursão profunda (DFS em 1e5+ nós): rodar dentro de uma Thread com stack grande
-        Thread t = new Thread(null, () -> { try { solve(); } catch (Exception e) { throw new RuntimeException(e); } }, "s", 1 << 28);
-        t.start(); t.join();
-    }
-    static void solve() throws IOException {
-        PrintWriter out = new PrintWriter(new BufferedWriter(new OutputStreamWriter(System.out)));
-        // ... código ...
-        out.flush();
+import java.io.*;
+import java.util.*;
+
+class exNN {
+    /**
+     * Ideia: ...
+     * Time: O(...)  Space: O(...)
+     */
+    public static void main(String[] args) throws IOException {
+        StreamTokenizer in = new StreamTokenizer(new BufferedReader(new InputStreamReader(System.in)));
+        PrintWriter out = new PrintWriter(System.out);
+        in.nextToken(); int cases = (int) in.nval;
+        for (int z = 0; z < cases; z++) {
+            in.nextToken(); int n = (int) in.nval;
+            // ...
+            out.println(ans);
+        }
+        out.close();
     }
 }
+// Linhas/grid/strings com espaço: BufferedReader br + StringTokenizer st = new StringTokenizer(br.readLine()); st.nextToken()  (ex34, ex35, ex40)
+// StreamTokenizer: números viram double (ok até ~9e15). Palavras: in.nextToken(); String s = in.sval;  (ex29, ex24).
+//   NÃO use para linhas de grid com '#' '.' (ele trata '#' como token estranho) -> BufferedReader.
+// Recursão muito funda (>~1e4 níveis, DFS em 1e5 nós): rodar solve() dentro de new Thread(null, runnable, "s", 1<<28).
 ```
-**Dicas:** use `long` se valores > 2e9 (soma de pesos, contagens). `INF = Long.MAX_VALUE/4` (evita overflow ao somar).
-Leitura até EOF: `String s; while((s=in.readLine())!=null)`. Múltiplos casos: ler `t` e fazer loop.
-Direções grid: `static int[] dx={1,-1,0,0}, dy={0,0,1,-1};`
-
 ```java
 static final long MOD = 1_000_000_007L;
 static long pw(long b, long e, long m) { long r = 1; b %= m; while (e > 0) { if ((e & 1) == 1) r = r * b % m; b = b * b % m; e >>= 1; } return r; }
-static long inv(long a) { return pw(a, MOD - 2, MOD); }          // inverso modular (MOD primo)
 static long gcd(long a, long b) { return b == 0 ? a : gcd(b, a % b); }
+static int[] dx = {1, -1, 0, 0}, dy = {0, 0, 1, -1};     // 4 direções (em vez do switch gigante do ex34)
 ```
+**Constantes:** `long INF = Long.MAX_VALUE / 4` (soma sem estourar). `Integer.MAX_VALUE` só se nunca somar nele.
 
 ---
 
-## 2. Reconhecer o problema
-| Pista no enunciado | Técnica | Seção |
+## 2. Pista no enunciado → técnica
+| Pista | Técnica | Seção / já fiz |
 |---|---|---|
-| "menor/maior custo", escolhas com capacidade | Knapsack | 3 |
-| subsequência crescente, "sequência em V/Wavio" | LIS (esq + dir) | 3 |
-| duas strings, alinhar, transformar | LCS / Edit distance | 3 |
-| juntar elementos adjacentes, ordem de operações | DP em intervalo `dp[i][j]` | 3 |
-| "mínimo de inserções para palíndromo" | `n - LCS(s, reverse(s))` | 3 |
-| n ≤ 20, subconjuntos, visitar todos | Bitmask | 4 |
-| "quantas maneiras", módulo | DP de contagem | 4 |
-| jogo 2 jogadores, jogam otimamente | DP de jogo (estado ganha/perde) | 4 |
-| grafo sem ciclos, caminho longo/contagem | DP em DAG (ordem topológica / memo) | 4 |
-| menor nº de passos, grid, sem pesos | BFS (multi-source se várias origens) | 5 |
-| dependências, ordem, "lexicograficamente menor" | Ordenação topológica (Kahn + PQ) | 5 |
-| ciclos mútuos, componentes "se alcançam" | SCC → condensação (DAG) | 5 |
-| ponto/aresta cuja remoção desconecta | Articulações / pontes | 5 |
-| percorrer todas as arestas uma vez | Euler | 5 |
+| capacidade, "pacotes", k cópias | Knapsack (+ binary splitting) | 3 / ex31 |
+| subsequência crescente, "V", Wavio | LIS dos dois lados | 3 / ex28 |
+| juntar adjacentes, ordem das operações | DP intervalo `aux(i,j)` | 3 / ex27 |
+| palíndromo, transformar strings | LCS / edit top-down | 3 / ex29 |
+| matriz de produtos, subsequências em 2 arrays | `dp[i][j]` tomar/pular | 3 / ex26 |
+| "quantas sequências", alternar turnos | DP contagem `solve(a,b,turn)` | 4 / ex33 |
+| escolher k colunas/itens com espaçamento | `rec(b, c)` skip/take | 4 / ex34 |
+| jogo, "winning/losing position" | memo `HashMap<String,Boolean>` | 4 / ex35 |
+| n ≤ 20, subconjuntos | bitmask | 4 |
+| grid, menor nº passos | BFS (multi-source se várias fontes) | 5 / ex40, ex34 |
+| estados (permutação/puzzle) | BFS com `HashMap<String,String>` | 5 / ex41 |
+| ordem por dependências / lexicográfica | Kahn | 5 / ex39 |
+| ciclos mútuos, "se alcançam" | SCC (Tarjan) → DAG | 5 |
+| remover nó/aresta desconecta | articulações / pontes | 5 |
+| passar por todas as arestas | Euler | 5 |
 | menor caminho, pesos ≥ 0 | Dijkstra | 6 |
-| pesos negativos / ciclo positivo-negativo | Bellman-Ford | 6 |
-| todos os pares, n ≤ 400 | Floyd-Warshall | 6 |
-| conectar tudo com custo mínimo | Kruskal / Prim | 6 |
-| emparelhar, atribuir, capacidades | Max flow (Dinic) | 6 |
+| negativos / "pontuação infinita" | Bellman-Ford | 6 |
+| todos os pares, n ≤ 400 | Floyd | 6 |
+| conectar tudo barato | Kruskal / Prim | 6 |
+| emparelhar, capacidades | Dinic | 6 |
 
 ---
 
-## 3. DP I (clássica)
-**Receita:** (1) defina o estado em palavras, (2) transição, (3) caso base, (4) ordem de preenchimento, (5) onde está a resposta.
+## 3. DP I (meu jeito: top-down com memo, `dp` preenchido com -1)
+**Receita:** estado em palavras → transição (tomar/pular, ou quebrar em k) → caso base → resposta = `aux(0, n-1)`.
 
-### Knapsack 0/1 (e Book Shop). `dp[c]` = melhor valor com capacidade c
+### Knapsack 0/1 com k cópias — ex31 (1D iterativo, binary splitting)
 ```java
-// custo[i], val[i]; W capacidade. Itera c DECRESCENTE (cada item 1 vez). O(n*W)
-static long knap01(int n, int W, int[] custo, long[] val) {
-    long[] dp = new long[W + 1];
-    for (int i = 0; i < n; i++) for (int c = W; c >= custo[i]; c--) dp[c] = Math.max(dp[c], dp[c - custo[i]] + val[i]);
-    return dp[W];
-}
-// Ilimitado: c CRESCENTE. Com k cópias: divida k em potências de 2 (1,2,4,..,resto) -> vira itens 0/1.
-// "Quantas maneiras de somar X": dp[0]=1; dp[c]+=dp[c-v] (moedas: loop externo nas moedas = combinações; loop externo em c = sequências).
-```
-
-### LIS O(n log n) e Wavio Sequence
-```java
-// tails[len-1] = menor final de uma subseq. crescente de tamanho len. Estrita: lower_bound; não-estrita: upper_bound
-static int lis(int[] a) {
-    int[] t = new int[a.length]; int len = 0;
-    for (int x : a) { int p = Arrays.binarySearch(t, 0, len, x); if (p < 0) p = -p - 1; t[p] = x; if (p == len) len++; }
-    return len;
-}
-// Wavio (sobe e desce, mesmo tamanho dos lados): L[i]=LIS terminando em i, R[i]=LDS começando em i (LIS do array invertido).
-// resposta = max_i 2*min(L[i],R[i]) - 1.   L[i] pode ser O(n^2) simples: L[i]=1+max(L[j]: j<i, a[j]<a[i]).
-```
-
-### LCS e Edit distance (O(nm))
-```java
-static int lcs(String s, String t) {
-    int[][] d = new int[s.length() + 1][t.length() + 1];
-    for (int i = 1; i <= s.length(); i++) for (int j = 1; j <= t.length(); j++)
-        d[i][j] = s.charAt(i - 1) == t.charAt(j - 1) ? d[i - 1][j - 1] + 1 : Math.max(d[i - 1][j], d[i][j - 1]);
-    return d[s.length()][t.length()];
-}
-static int edit(String s, String t) {   // inserir/remover/trocar custo 1
-    int n = s.length(), m = t.length(); int[][] d = new int[n + 1][m + 1];
-    for (int i = 0; i <= n; i++) d[i][0] = i; for (int j = 0; j <= m; j++) d[0][j] = j;
-    for (int i = 1; i <= n; i++) for (int j = 1; j <= m; j++)
-        d[i][j] = Math.min(Math.min(d[i - 1][j], d[i][j - 1]) + 1, d[i - 1][j - 1] + (s.charAt(i - 1) == t.charAt(j - 1) ? 0 : 1));
-    return d[n][m];
-}
-// String to Palindrome (mín. inserções): n - lcs(s, new StringBuilder(s).reverse().toString())
-```
-
-### DP em intervalo (Mixtures)
-```java
-// Mixtures: misturar adjacentes a,b -> cor (a+b)%100, fumaça a*b. Mín. fumaça total.
-// dp[i][j] = min_k dp[i][k] + dp[k+1][j] + cor(i,k)*cor(k+1,j), cor(i,j) = soma(i..j)%100. O(n^3)
-static long mixtures(int[] a) {
-    int n = a.length; long[][] dp = new long[n][n]; int[] pre = new int[n + 1];
-    for (int i = 0; i < n; i++) pre[i + 1] = pre[i] + a[i];
-    for (int len = 2; len <= n; len++) for (int i = 0; i + len - 1 < n; i++) {
-        int j = i + len - 1; dp[i][j] = Long.MAX_VALUE;
-        for (int k = i; k < j; k++)
-            dp[i][j] = Math.min(dp[i][j], dp[i][k] + dp[k + 1][j] + (long) ((pre[k + 1] - pre[i]) % 100) * ((pre[j + 1] - pre[k + 1]) % 100));
+// W = orçamento. Para cada item i com quant cópias, divide quant em 1,2,4,..,resto e trata cada pedaço como item 0/1.
+// Time O(sum(log quant_i) * W)  Space O(W)
+static int knapBundles(int W, int[] prices, int[] sizes, int[] quants) {
+    int[] dp = new int[W + 1];
+    for (int i = 0; i < prices.length; i++) {
+        int quant = quants[i];
+        for (int b = 1; quant > 0; b <<= 1) {
+            int curr = Math.min(b, quant);
+            int bundlePrice = curr * prices[i];
+            int bundleSize = curr * sizes[i];
+            quant -= curr;
+            for (int w = W; w >= bundlePrice; w--) dp[w] = Math.max(dp[w], dp[w - bundlePrice] + bundleSize);
+        }
     }
-    return dp[0][n - 1];
+    return dp[W];                       // itens ILIMITADOS: w de bundlePrice até W (crescente)
+}
+// Contar formas de somar (moedas): dp[0]=1; for moeda: for w crescente: dp[w] += dp[w-moeda]
+```
+
+### LIS O(n log n) com `tail` — ex28 (Wavio = LIS esq→dir e dir→esq)
+```java
+// arr[i] = tamanho da maior subsequência crescente TERMINANDO em i (reverse=true: lendo da direita).
+// Wavio: max_i 2*min(L[i], R[i]) - 1.   Time O(n log n)  Space O(n)
+static int[] maxSeqAsc(int[] nums, boolean reverse) {
+    int m = nums.length; int[] arr = new int[m]; ArrayList<Integer> tail = new ArrayList<>();
+    for (int j = 0; j < m; j++) {
+        int index = reverse ? (m - 1 - j) : j; int curr = nums[index];
+        int left = 0, right = tail.size() - 1;
+        while (left <= right) {
+            int mid = left + (right - left) / 2; int toCompare = tail.get(mid);
+            if (toCompare < curr) left = mid + 1;            // estrita: troque por <= para não-decrescente
+            else if (toCompare > curr) right = mid - 1;
+            else { left = mid; break; }
+        }
+        if (left == tail.size()) tail.add(curr); else tail.set(left, curr);
+        arr[index] = left + 1;
+    }
+    return arr;
 }
 ```
-**Perfect Harmony / outros:** se o estado precisa de "último escolhido" ou "quantos usados", adicione uma dimensão. Se n é pequeno por dimensão, a tabela cabe em memória.
+
+### LCS e Edit distance (top-down) — ex29 é a variante "palíndromo com replace/insert/delete"
+```java
+// chame com dp[a.length()+1][b.length()+1] cheio de -1.  Time O(nm) Space O(nm)
+static int lcs(int i, int j, String a, String b, int[][] dp) {
+    if (i == a.length() || j == b.length()) return 0;
+    if (dp[i][j] != -1) return dp[i][j];
+    if (a.charAt(i) == b.charAt(j)) return dp[i][j] = 1 + lcs(i + 1, j + 1, a, b, dp);
+    return dp[i][j] = Math.max(lcs(i + 1, j, a, b, dp), lcs(i, j + 1, a, b, dp));
+}
+static int edit(int i, int j, String a, String b, int[][] dp) {      // inserir/remover/trocar = 1
+    if (i == a.length()) return b.length() - j;
+    if (j == b.length()) return a.length() - i;
+    if (dp[i][j] != -1) return dp[i][j];
+    if (a.charAt(i) == b.charAt(j)) return dp[i][j] = edit(i + 1, j + 1, a, b, dp);
+    return dp[i][j] = 1 + Math.min(edit(i + 1, j + 1, a, b, dp), Math.min(edit(i + 1, j, a, b, dp), edit(i, j + 1, a, b, dp)));
+}
+// Só INSERÇÕES para palíndromo: n - lcs(0,0,s,reverse(s)).  Palíndromo com 3 operações (ex29): nMoves(i,j) olhando as pontas:
+//   iguais -> nMoves(i+1,j-1); senão 1+min(replace(i+1,j-1), insert(i+1,j), delete(i,j-1)); base i>=j -> 0.
+```
+
+### DP em intervalo — ex27 (Mixtures)
+```java
+// aux(i,j) = menor "fumaça" para misturar arr[i..j]. prefix[] dá a cor de cada lado em O(1). Time O(n^3) Space O(n^2)
+static long aux(int i, int j, int[] prefix, long[][] dp) {
+    if (i == j) return 0;
+    if (dp[i][j] != -1) return dp[i][j];
+    long best = Long.MAX_VALUE;
+    for (int k = i; k < j; k++) {
+        long left = (prefix[k + 1] - prefix[i]) % 100;
+        long right = (prefix[j + 1] - prefix[k + 1]) % 100;
+        best = Math.min(best, aux(i, k, prefix, dp) + aux(k + 1, j, prefix, dp) + left * right);
+    }
+    return dp[i][j] = best;
+}
+// Padrão geral: "último passo = juntar [i..k] com [k+1..j]". Variantes: remover balões, parentizar, cortar vara (k = ponto de corte).
+```
+
+### Tomar / pular em duas sequências — ex26 (dp[i][j])
+```java
+// dp[i][j] = melhor usando os i primeiros de A e os j primeiros de B. Opções: casar (i-1,j-1), pular A, pular B.
+// Atenção ao valor base: pares só aceitos se ajudam; inicialize com -INF (não 0) se obrigatório casar. Fill com Integer.MIN_VALUE e long!
+```
+**Dicas DP I:** se o estado tem 2 índices (i,j) → `int[n+1][m+1]`; se pode virar "máscara" → seção 4. Resposta pedida em mod → `% MOD` em cada soma. Valor sentinela `-1` em `dp` só se resposta ≥ 0 (senão use outro, tipo `Long.MIN_VALUE`).
 
 ---
 
 ## 4. DP II (partições, jogos, DAG, contagem, busca)
 
-### Bitmask: TSP / atribuição (n ≤ 20). `dp[mask][i]` = melhor custo tendo visitado `mask`, estando em i. O(2^n n^2)
+### Contagem com estado "turno" — ex33
 ```java
-static long tsp(int n, long[][] w) {
-    long INF = Long.MAX_VALUE / 4; long[][] dp = new long[1 << n][n];
-    for (long[] r : dp) Arrays.fill(r, INF);
-    dp[1][0] = 0;
-    for (int m = 1; m < (1 << n); m++) for (int i = 0; i < n; i++) {
-        if (dp[m][i] >= INF || (m >> i & 1) == 0) continue;
-        for (int j = 0; j < n; j++) if ((m >> j & 1) == 0) dp[m | 1 << j][j] = Math.min(dp[m | 1 << j][j], dp[m][i] + w[i][j]);
-    }
-    long best = INF; for (int i = 0; i < n; i++) best = Math.min(best, dp[(1 << n) - 1][i] + w[i][0]);
-    return best;
+// solve(alice, bob, turn): turn 0 = Alice joga 1..maxSeq (≤ metade), turn 1 = Bob joga 1..min(maxSeq, alice-bob). Base: ambos = half -> 1.
+static long solve(int alice, int bob, int turn, int maxSeq, int half, long[][][] dp) {
+    if (alice == half && bob == half) return 1;
+    if (dp[alice][bob][turn] != -1) return dp[alice][bob][turn];
+    long acc = 0;
+    if (turn == 0) { int limit = Math.min(maxSeq, half - alice); for (int i = 1; i <= limit; i++) acc += solve(alice + i, bob, 1, maxSeq, half, dp); }
+    else           { int limit = Math.min(maxSeq, alice - bob);  for (int i = 1; i <= limit; i++) acc += solve(alice, bob + i, 0, maxSeq, half, dp); }
+    return dp[alice][bob][turn] = acc;
 }
-// Atribuição (i-ésima pessoa -> tarefa): dp[mask] com i = popcount(mask).  Subconjuntos de máscara: for(s=m;s>0;s=(s-1)&m)
+// Se o resultado pedir % MOD, faça acc = (acc + ...) % MOD. Fill de dp 3D: for i for row[] : dp[i] Arrays.fill(row,-1) (ex33).
 ```
 
-### Partições / contagem (mod)
+### Skip / take com k restantes — ex34 (escolher b colunas com salto `gap`)
 ```java
-// nº de formas de escrever n como soma de partes (ordem não importa): partes 1..n. O(n^2)
-static long[] partitions(int n) {
-    long[] dp = new long[n + 1]; dp[0] = 1;
-    for (int p = 1; p <= n; p++) for (int s = p; s <= n; s++) dp[s] = (dp[s] + dp[s - p]) % MOD;
-    return dp;
+static int rec(int b, int c, int[][] dp, int[] cost, int gap, int cols) {
+    if (b == 0) return 0;
+    if (c >= cols) return 10000000;            // inviável: "infinito" grande mas que não estoura
+    if (dp[b][c] != -1) return dp[b][c];
+    int skip = rec(b, c + 1, dp, cost, gap, cols);
+    int take = cost[c] + rec(b - 1, c + gap, dp, cost, gap, cols);
+    return dp[b][c] = Math.min(skip, take);
 }
-// Partir em k grupos: dp[i][j] = j*dp[i-1][j] + dp[i-1][j-1] (Stirling 2ª espécie). Football Teams: pense em quantos jogadores/times, "grupo atual", e qual ordem de escolha evita contar duas vezes.
-// Contar sempre: defina uma ORDEM canônica (p.ex. partes crescentes) para não contar a mesma coisa duas vezes.
 ```
 
-### Jogos (Chomp, Rock-Me-Not...)
+### Bitmask: TSP top-down (n ≤ 20). Time O(2^n n^2) Space O(2^n n)
 ```java
-// Estado é GANHADOR se existe jogada para um estado PERDEDOR. Sem jogadas = perdedor (ou o inverso, leia a regra!).
-// Chomp: estado = alturas das colunas (não-crescentes). Memo em HashMap<Long,Boolean> codificando o estado.
-static HashMap<Long, Boolean> memo = new HashMap<>();
-static boolean win(long state /* codifique o estado */) {
-    Boolean c = memo.get(state); if (c != null) return c;
-    boolean w = false;
-    // for (cada jogada -> novo estado ns) if (!win(ns)) { w = true; break; }
-    memo.put(state, w); return w;
+static long tsp(int mask, int cur, int n, long[][] w, long[][] dp) {      // chame tsp(1, 0, n, w, dp), dp[1<<n][n] = -1
+    if (mask == (1 << n) - 1) return w[cur][0];
+    if (dp[mask][cur] != -1) return dp[mask][cur];
+    long best = Long.MAX_VALUE / 4;
+    for (int nx = 0; nx < n; nx++) if ((mask >> nx & 1) == 0) best = Math.min(best, w[cur][nx] + tsp(mask | 1 << nx, nx, n, w, dp));
+    return dp[mask][cur] = best;
 }
-// Misère/normal: confira quem perde ao não conseguir jogar. Para somas de jogos independentes: Sprague-Grundy (xor dos mex).
+// Atribuição: i = Integer.bitCount(mask). Submáscaras: for (int s = m; s > 0; s = (s - 1) & m).
 ```
 
-### DP em DAG / memo (busca com memoização)
+### Jogos — ex35 (Chomp: estado = nº de biscoitos por linha; memo HashMap<String,Boolean>)
 ```java
-// Longest path num DAG (ou nº de caminhos): processe em ordem topológica reversa, ou memo DFS.
-static int[] memoD; static ArrayList<Integer>[] dag;
-static int longest(int u) {
+// Estado é GANHADOR se existe jogada para estado PERDEDOR. Caso base: ponha o estado final perdedor no memo ANTES (ex35: o veneno).
+// key = Arrays.toString(state)  (simples; se TLE, codifique em long).  Chomp: jogada em (linha i, coluna left) => next[j] = min(left, next[j]) para j >= i.
+static boolean isWinning(int[] state, HashMap<String, Boolean> memo) {
+    String key = Arrays.toString(state);
+    if (memo.containsKey(key)) return memo.get(key);
+    boolean win = false;
+    // for (cada jogada -> int[] next = state.clone(); ...) if (!isWinning(next, memo)) { win = true; break; }
+    memo.put(key, win); return win;
+}
+// Soma de jogos independentes: Sprague-Grundy (xor dos mex). Confira quem perde quando não pode jogar (normal vs misère).
+```
+
+### DP em DAG / busca com memo
+```java
+// maior caminho (ou contar com soma % MOD). dag[u] = lista de vizinhos. memoD preenchido com -1.
+static int longest(int u, ArrayList<Integer>[] dag, int[] memoD) {
     if (memoD[u] != -1) return memoD[u];
-    int best = 0; for (int v : dag[u]) best = Math.max(best, 1 + longest(v));
-    return memoD[u] = best;                 // para contar caminhos: soma em vez de max (mod)
+    int best = 0;
+    for (int v : dag[u]) best = Math.max(best, 1 + longest(v, dag, memoD));
+    return memoD[u] = best;
 }
-// "This is the way" / grids: dp[i][j] vindo de (i-1,j),(i,j-1); Bridge Building: pontes não-cruzadas = LIS/LCS sobre pares.
+// Partições (nº de formas de somar n com partes 1..n, ordem não importa), iterativo O(n^2):
+//   dp[0]=1; for (p=1..n) for (s=p..n) dp[s]=(dp[s]+dp[s-p])%MOD;     <- partes no loop de fora = SEM contar permutações
+// Contagem: defina ordem canônica para não contar duas vezes. Bridge Building ~ LIS/LCS sobre pares (ordenar por um lado, LIS no outro).
 ```
-**Dica geral de busca:** se DFS/backtracking repete estados, memoize `(posição, máscara/restante)`. Cuidado: `Boolean` null != false.
 
 ---
 
 ## 5. Grafos I
 
-### Lista de adjacência + BFS (grid e multi-source)
+### BFS em grid (multi-source) — ex40 (Ash Cloud) e ex34
 ```java
-static ArrayList<Integer>[] mk(int n) { ArrayList<Integer>[] g = new ArrayList[n + 1]; for (int i = 0; i <= n; i++) g[i] = new ArrayList<>(); return g; }
-static int[] bfs(ArrayList<Integer>[] g, int[] sources, int n) {      // multi-source: Ash Cloud (comece da fumaça)
-    int[] d = new int[n + 1]; Arrays.fill(d, -1); ArrayDeque<Integer> q = new ArrayDeque<>();
-    for (int s : sources) { d[s] = 0; q.add(s); }
-    while (!q.isEmpty()) { int u = q.poll(); for (int v : g[u]) if (d[v] < 0) { d[v] = d[u] + 1; q.add(v); } }
+// Fontes todas na fila com dist 0 (ex40: células de fumaça). visited marcado AO ENFILEIRAR. Time O(R*C) Space O(R*C)
+static int[][] bfsGrid(char[][] g, ArrayDeque<int[]> q /* já com as fontes */) {
+    int r = g.length, c = g[0].length; int[][] d = new int[r][c];
+    for (int[] row : d) Arrays.fill(row, -1);
+    for (int[] s : q) d[s[0]][s[1]] = 0;
+    while (!q.isEmpty()) {
+        int[] cur = q.poll();
+        for (int k = 0; k < 4; k++) {
+            int ni = cur[0] + dx[k], nj = cur[1] + dy[k];
+            if (ni >= 0 && ni < r && nj >= 0 && nj < c && d[ni][nj] == -1 && g[ni][nj] != '#') { d[ni][nj] = d[cur[0]][cur[1]] + 1; q.add(new int[]{ni, nj}); }
+        }
+    }
     return d;
 }
-// Grid: codifique (x,y) como x*C+y OU use int[]{x,y}. Teste limites ANTES de indexar: 0<=nx<R && 0<=ny<C.
-// 0-1 BFS: deque; peso 0 -> addFirst, peso 1 -> addLast.   Slash Maze: cada célula vira 2 nós, ou expanda a célula em 2x2.
-// Magic Squares (estados): BFS sobre estados (string/long codificado) com HashMap/HashSet de visitados.
+// ex34: BFS que só anda em '#' (terra) pintando visited=false e guardando a linha mais longe por coluna.
+// 0-1 BFS: deque; aresta peso 0 -> addFirst, peso 1 -> addLast.   Slash Maze: cada célula vira 2 triângulos / expanda em 3x3.
 ```
 
-### Ordenação topológica (Kahn) — Rare Order: lexicográfico mínimo com PQ
+### BFS em estados — ex41 (Magic Squares: string do estado, `HashMap<String,String>` guarda o caminho)
 ```java
-// Retorna a ordem, ou null se há ciclo. Com PriorityQueue pega o menor rótulo disponível.
-static int[] topo(ArrayList<Integer>[] g, int n) {          // nós 0..n-1
+// visited.put(s, path). Gera vizinhos aplicando operações; if (!visited.containsKey(nxt)) {visited.put(nxt, path+"A"); q.add(nxt);}
+// BFS por ordem das operações A,B,C dá o caminho lexicograficamente menor entre os mais curtos.
+// Estados 8!=40320: ok. Se n grande, codifique em long/int em vez de String.
+```
+
+### Ordenação topológica (Kahn) — ex39 (Rare Order)
+```java
+// ex39: compara palavras consecutivas; 1º char diferente -> aresta. Time O(V+E). ABAIXO: versão em arrays, com PQ p/ lexicográfico.
+static int[] topo(ArrayList<Integer>[] g, int n) {          // devolve null se tem ciclo
     int[] in = new int[n]; for (int u = 0; u < n; u++) for (int v : g[u]) in[v]++;
-    PriorityQueue<Integer> pq = new PriorityQueue<>();
+    PriorityQueue<Integer> pq = new PriorityQueue<>();      // troque por ArrayDeque se qualquer ordem serve
     for (int i = 0; i < n; i++) if (in[i] == 0) pq.add(i);
     int[] ord = new int[n]; int k = 0;
     while (!pq.isEmpty()) { int u = pq.poll(); ord[k++] = u; for (int v : g[u]) if (--in[v] == 0) pq.add(v); }
     return k == n ? ord : null;
 }
-// Rare Order: compare palavras consecutivas, no 1º caractere diferente crie aresta c1 -> c2. Só letras que aparecem. Se nenhuma aresta... qualquer ordem lex.
+// Rare Order: só letras presentes; se palavra A é prefixo de B (A antes) ok; se B é prefixo de A -> inválido. HashSet<Character> evita aresta dupla (conta in-degree 1x).
 ```
 
-### SCC (Tarjan) — Coin Collector: condense e faça DP no DAG
+### SCC (Tarjan) — Coin Collector
 ```java
 static int[] idx, low, comp; static boolean[] on; static int timer, nc; static ArrayDeque<Integer> stk = new ArrayDeque<>(); static ArrayList<Integer>[] adj;
 static void tarjan(int u) {
@@ -238,14 +294,14 @@ static void tarjan(int u) {
     for (int v : adj[u]) { if (idx[v] == 0) { tarjan(v); low[u] = Math.min(low[u], low[v]); } else if (on[v]) low[u] = Math.min(low[u], idx[v]); }
     if (low[u] == idx[u]) { int v; do { v = stk.pop(); on[v] = false; comp[v] = nc; } while (v != u); nc++; }
 }
-// init: idx=new int[n+1]; low=..; comp=..; on=new boolean[n+1]; chame tarjan(u) para todo u com idx[u]==0.
-// IMPORTANTE: os comp saem em ORDEM TOPOLÓGICA REVERSA (comp 0 é "sumidouro"). Aresta u->v com comp[u]!=comp[v] => comp[u] > comp[v].
-// Coin Collector: valor do comp = mín. das moedas (se o enunciado pede "mínimo de moedas para pegar tudo"= nº de comps com in-degree 0 na condensação, e some o mínimo de cada um).
+// init: idx=new int[n+1]; low=new int[n+1]; comp=new int[n+1]; on=new boolean[n+1]; for u: if (idx[u]==0) tarjan(u);
+// comp sai em ORDEM TOPOLÓGICA REVERSA (comp 0 = sumidouro): aresta u->v entre comps => comp[u] > comp[v].
+// Coin Collector (pegar moedas de menor "qualidade"?): leia o enunciado; padrão = condensar e contar comps com in-degree 0 (+ valor mínimo de cada).
 ```
 
-### Pontes e articulações (lowlink), com multi-arestas via id
+### Pontes e articulações (com id da aresta p/ multi-arestas)
 ```java
-static int[] tin, lowb; static int tm; static ArrayList<int[]>[] ga;      // ga[u] = {v, idDaAresta}
+static int[] tin, lowb; static int tm; static ArrayList<int[]>[] ga;      // ga[u] = {v, idAresta}
 static boolean[] bridge, art;                                             // bridge[id], art[u]
 static void dfsB(int u, int pe) {
     tin[u] = lowb[u] = ++tm; int ch = 0;
@@ -256,29 +312,28 @@ static void dfsB(int u, int pe) {
                if (lowb[v] > tin[u]) bridge[e[1]] = true;
                if (lowb[v] >= tin[u] && pe != -1) art[u] = true; }
     }
-    if (pe == -1 && ch > 1) art[u] = true;            // raiz: articulação se tem >1 filho DFS
+    if (pe == -1 && ch > 1) art[u] = true;
 }
-// chame dfsB(r,-1) para cada r com tin[r]==0.
+// chame dfsB(r, -1) para cada r com tin[r]==0.
 ```
 
-### Euler (Hierholzer iterativo, grafo DIRIGIDO)
+### Euler (Hierholzer iterativo, DIRIGIDO)
 ```java
-// Existe ciclo Euleriano: in==out em todo nó e arestas conectadas. Caminho: exatamente 1 nó com out-in=1 (início) e 1 com in-out=1 (fim).
-// Não-dirigido: todos graus pares (ciclo) ou exatamente 2 ímpares (caminho); precisa marcar aresta usada por id.
+// Ciclo: in==out em todos e conexo. Caminho: 1 nó out-in=1 (início), 1 nó in-out=1 (fim). Não-dirigido: graus pares / exatamente 2 ímpares + marcar aresta por id.
 static ArrayList<Integer> euler(int s, ArrayList<Integer>[] a) {
     int[] ptr = new int[a.length]; ArrayList<Integer> path = new ArrayList<>(); ArrayDeque<Integer> st = new ArrayDeque<>();
     st.push(s);
     while (!st.isEmpty()) { int u = st.peek(); if (ptr[u] < a[u].size()) st.push(a[u].get(ptr[u]++)); else { path.add(u); st.pop(); } }
-    Collections.reverse(path); return path;          // confira path.size() == m+1
+    Collections.reverse(path); return path;          // válido se path.size() == m + 1
 }
 ```
-**Dicas Grafos I:** DFS recursiva em n grande → Thread com stack (seção 1). Componentes conexos: loop `for u: if !vis[u] dfs(u)`. Ciclo em dirigido: cores 0/1/2 ou Kahn (k<n).
+**Dicas:** grafo `ArrayList<Integer>[] g = new ArrayList[n+1]; for i: g[i] = new ArrayList<>();` (precisa `@SuppressWarnings("unchecked")`, só warning). Componentes: `for u: if (!vis[u]) dfs(u)`.
 
 ---
 
 ## 6. Grafos II
 
-### Dijkstra (pesos ≥ 0). O((n+m) log n)
+### Dijkstra (pesos ≥ 0). Time O((V+E) log V) Space O(V+E)
 ```java
 static ArrayList<int[]>[] g;      // g[u] = {v, w}
 static long[] dijkstra(int s, int n) {
@@ -290,16 +345,15 @@ static long[] dijkstra(int s, int n) {
     }
     return d;
 }
-// NUNCA use com pesos negativos. Grafo invertido (arestas viradas) + Dijkstra = distâncias "até t" a partir de todos.
-// Estado extra (Complicated Traffic): nó = (cidade, estado) -> d[u*K+estado]; ou custo depende do tempo: espere até abrir.
-// Contar caminhos mínimos: cnt[s]=1; ao relaxar igual (d[u]+w==d[v]) faça cnt[v]+=cnt[u] (mod).
-// President and Roads (CF 567E): d1 de s, d2 de t no grafo invertido. D=d1[t]. Aresta (u,v,w) está em TODO caminho mínimo se
-//   d1[u]+w+d2[v]==D e cnt1[u]*cnt2[v]==cnt1[t] (compare com 2 mods). Senão, o custo para "consertar" é d1[u]+w+d2[v]-D+1 (reduzir w); só vale se w-isso >= 1.
+// Nunca com pesos negativos. Dist "até t": grafo invertido. Estado extra (Complicated Traffic): nó = u*K + estado, ou "esperar até abrir" ao relaxar.
+// Contar caminhos mínimos: cnt[s]=1; ao achar d[u]+w == d[v] faz cnt[v]+=cnt[u] (mod), ao achar menor: cnt[v]=cnt[u].
+// President and Roads (CF 567E): d1 de s, d2 de t no grafo invertido, D=d1[t]. Aresta (u,v,w) em TODO caminho mínimo se
+//   d1[u]+w+d2[v]==D e cnt1[u]*cnt2[v]==cnt1[t] (confira com 2 mods). Senão custo p/ consertar: d1[u]+w+d2[v]-D+1 (só se < w).
 ```
 
-### Bellman-Ford com ciclo negativo alcançável (High Score: maximize => use pesos NEGADOS)
+### Bellman-Ford com ciclo negativo alcançável (High Score: maximizar => negue os pesos)
 ```java
-// d[v]=NEG => v alcançável a partir de um ciclo negativo (valor ilimitado). INF => inalcançável. nós 0..n-1
+// d[v]=NEG => ilimitado (alcança ciclo negativo). INF => inalcançável. Nós 0..n-1. Time O(V*E)
 static long[] bellman(int n, int m, int[] eu, int[] ev, long[] ew, int s) {
     long INF = Long.MAX_VALUE / 4, NEG = -INF; long[] d = new long[n]; Arrays.fill(d, INF); d[s] = 0;
     for (int it = 0; it < 2 * n; it++) for (int i = 0; i < m; i++) {
@@ -309,18 +363,17 @@ static long[] bellman(int n, int m, int[] eu, int[] ev, long[] ew, int s) {
     }
     return d;
 }
-// High Score: max caminho 1->n com ciclo positivo alcançável E que alcança n => resposta infinita (-1). Negar pesos e checar d[n]==NEG.
-// O ciclo só importa se está NO CAMINHO 1->n: o loop acima já propaga NEG só a partir de nós alcançáveis de s, mas confirme que n é alcançável a partir do ciclo (propagação 2n iterações faz isso).
-// Detectar ciclo negativo QUALQUER: d inicial 0 para todos.
+// High Score: max caminho 1->n; se d[n]==NEG (com pesos negados) => "infinito" (-1). Só conta ciclo que está num caminho s->...->n: o loop propaga NEG a partir de nós alcançáveis; confira d[n].
+// Ciclo negativo QUALQUER: d[]=0 em todos no início.
 ```
 
-### Floyd-Warshall O(n^3)
+### Floyd-Warshall. Time O(V^3)
 ```java
-static void floyd(long[][] d, int n) {      // d[i][i]=0, d[i][j]=INF sem aresta (use INF/4)
+static void floyd(long[][] d, int n) {      // d[i][i]=0; sem aresta = INF (Long.MAX_VALUE/4)
     for (int k = 0; k < n; k++) for (int i = 0; i < n; i++) for (int j = 0; j < n; j++)
         if (d[i][k] + d[k][j] < d[i][j]) d[i][j] = d[i][k] + d[k][j];
 }
-// Fecho transitivo: boolean r[i][j] |= r[i][k] && r[k][j]. Minimax (menor "maior aresta"): d[i][j]=min(d[i][j], max(d[i][k],d[k][j])).
+// Fecho transitivo: r[i][j] |= r[i][k] && r[k][j].  Minimax: d[i][j] = min(d[i][j], max(d[i][k], d[k][j])).
 ```
 
 ### DSU + Kruskal + Prim
@@ -328,20 +381,23 @@ static void floyd(long[][] d, int n) {      // d[i][i]=0, d[i][j]=INF sem aresta
 static int[] p;
 static int find(int x) { while (p[x] != x) { p[x] = p[p[x]]; x = p[x]; } return x; }
 static boolean union(int a, int b) { a = find(a); b = find(b); if (a == b) return false; p[a] = b; return true; }
-// Kruskal: ordene arestas {w,u,v} por w; para cada: if union(u,v) -> soma += w. O(m log m)
-static long kruskal(int n, int[][] edges) {
+static long kruskal(int n, int[][] edges) {          // edges[i] = {w, u, v}. Time O(E log E)
     p = new int[n + 1]; for (int i = 0; i <= n; i++) p[i] = i;
     Arrays.sort(edges, (a, b) -> Integer.compare(a[0], b[0])); long sum = 0;
     for (int[] e : edges) if (union(e[1], e[2])) sum += e[0];
     return sum;
 }
-// Prim: Dijkstra-like com PQ de {peso, nó}, marcando visitados; soma o peso ao tirar da PQ.
-// Edges in MST (CF 160D): processe arestas por GRUPO de mesmo peso. Para cada grupo: aresta com find(u)==find(v) => "none".
-//   Senão, monte um multigrafo entre componentes (find) só com as do grupo; as que são PONTE nesse multigrafo => "any"; as outras => "at least one".
-//   Depois do grupo, faça union de todas. (Pontes: seção 5, com id para multi-arestas.)
+static long prim(ArrayList<int[]>[] gp, int n) {      // gp[u] = {v, w}, conexo, nós 1..n
+    boolean[] vis = new boolean[n + 1]; long sum = 0;
+    PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) -> Integer.compare(a[1], b[1])); pq.add(new int[]{1, 0});
+    while (!pq.isEmpty()) { int[] c = pq.poll(); if (vis[c[0]]) continue; vis[c[0]] = true; sum += c[1]; for (int[] e : gp[c[0]]) if (!vis[e[0]]) pq.add(e); }
+    return sum;
+}
+// Edges in MST (CF 160D): agrupe arestas por MESMO peso. Em cada grupo: find(u)==find(v) => "none". Senão, multigrafo entre componentes (find) só com as do grupo:
+//   PONTE nesse multigrafo => "any"; as demais => "at least one". Depois do grupo faça union de todas. (Pontes: seção 5, com id.)
 ```
 
-### Max flow — Dinic O(V²E), e emparelhamento bipartido (Book Club)
+### Max flow — Dinic (Book Club). Time O(V^2 E); bipartido ~ O(E sqrt V)
 ```java
 static int[] head, nxt, to, lvl, itr; static long[] cap; static int ec;
 static void initFlow(int n, int maxE) { head = new int[n]; Arrays.fill(head, -1); nxt = new int[maxE * 2]; to = new int[maxE * 2]; cap = new long[maxE * 2]; lvl = new int[n]; itr = new int[n]; ec = 0; }
@@ -360,40 +416,40 @@ static long dfsF(int u, int t, long f) {
 static long maxflow(int s, int t) {
     long fl = 0; while (bfsF(s, t)) { System.arraycopy(head, 0, itr, 0, head.length); long f; while ((f = dfsF(s, t, Long.MAX_VALUE)) > 0) fl += f; } return fl;
 }
-// Uso: initFlow(N, M); addE(u,v,c); maxflow(S,T).  Arestas em pares: e e e^1 (reversa).
-// BIPARTIDO (Book Club): source->esquerda (cap 1), esquerda->direita (cap 1 por par válido), direita->sink (cap 1). maxflow = emparelhamento máximo.
-// Ciclos/cobertura (cada nó em exatamente 1 ciclo): divida nó em in/out e faça emparelhamento perfeito (pode ser o caso do Book Club — LEIA o enunciado).
-// Capacidade em NÓS: nó vira in->out com cap = capacidade do nó. Corte mínimo = maxflow.
+// Uso: initFlow(N, M); addE(u,v,c); maxflow(S,T). Aresta e e e^1 = reversa.
+// BIPARTIDO: source->esquerda (1), esquerda->direita (1) por par válido, direita->sink (1). maxflow = emparelhamento máximo.
+// Capacidade em NÓS: divida u em in/out com aresta in->out de cap = capacidade. Corte mínimo = maxflow.
+// Book Club (leia!): se cada pessoa dá e recebe 1 livro => emparelhamento perfeito em grafo bipartido (out_i -> in_j); fluxo = n?
 ```
-**Dicas Grafos II:** arestas paralelas e laços são permitidos? leia. Distâncias podem estourar `int`: use `long`. Grafo não-dirigido = duas arestas.
+**Dicas:** arestas paralelas/laços permitidos? Distâncias estouram `int` → `long`. Não-dirigido = 2 arestas.
 
 ---
 
-## 7. Complexidades (limite ~1e8 operações simples / segundo)
-| Algoritmo | Tempo |
-|---|---|
-| Knapsack | O(n·W) |
-| LIS | O(n log n) |
-| LCS/Edit | O(n·m) |
-| DP intervalo | O(n³) (n≤~400) |
-| Bitmask | O(2ⁿ·n²) (n≤~20) |
-| BFS/DFS/Topo/SCC/Pontes | O(V+E) |
-| Dijkstra | O((V+E) log V) |
-| Bellman-Ford | O(V·E) |
-| Floyd | O(V³) (V≤~400) |
-| Kruskal | O(E log E) |
-| Dinic (bipartido) | ~O(E√V) |
+## 7. Complexidades (≈1e8 operações simples/s)
+| Algoritmo | Tempo | Limite típico |
+|---|---|---|
+| Knapsack | O(n·W) | n·W ≤ ~1e7–1e8 |
+| LIS | O(n log n) | n ≤ 1e5–1e6 |
+| LCS/Edit | O(n·m) | ≤ ~5000² |
+| DP intervalo | O(n³) | n ≤ ~400 |
+| Bitmask | O(2ⁿ·n²) | n ≤ ~20 |
+| BFS/DFS/Topo/SCC/Pontes | O(V+E) | até 1e6 |
+| Dijkstra | O((V+E) log V) | E ~ 1e5–1e6 |
+| Bellman-Ford | O(V·E) | V·E ≤ ~1e7 |
+| Floyd | O(V³) | V ≤ ~400 |
+| Kruskal | O(E log E) | |
+| Dinic | O(V²E) / bip. O(E√V) | |
 
 ---
 
-## 8. Bugs clássicos (releia 2 min antes de submeter)
-- `int` estoura: somas de distâncias, produtos, contagens → `long`.
-- `INF` somado a peso positivo estoura: use `Long.MAX_VALUE/4` e teste `d[u]==INF` antes de relaxar.
-- Índices 0-based vs 1-based (aloque `n+1`).
-- Dijkstra não aceita negativos; BFS só vale sem pesos.
-- Esqueceu de resetar arrays/`memo` entre casos de teste.
-- `readLine()` null no fim / linhas em branco: use `next()` com tokenizer.
-- Recursão profunda → StackOverflow → rode em Thread com stack.
-- Saída: use `PrintWriter` e dê `flush()`; imprima exatamente o formato (espaços, "-1", "NO", etc.).
-- Memo `Boolean`/`int` com valor sentinela que coincide com resposta válida (use -1 só se resposta ≥ 0).
-- DP de contagem: `% MOD` em TODA soma e produto; subtração → `(x - y + MOD) % MOD`.
+## 8. Bugs clássicos (2 min antes de submeter)
+- `int` estoura (soma de distâncias, produtos, contagens) → `long`. `ex26` usa `Integer.MIN_VALUE` em `long`: cuidado ao somar nele.
+- `INF` + peso estoura: `Long.MAX_VALUE/4` e teste `d[u]==INF` antes de relaxar.
+- 0-based vs 1-based (aloque `n+1`). Teste limites do grid ANTES de indexar (`ni>=0 && ni<r ...`).
+- Marcar `visited` ao ENFILEIRAR (não ao tirar) senão a BFS explode / repete.
+- `dp` não resetado entre casos de teste (`Arrays.fill(row,-1)` dentro do loop de casos, como no ex27/ex29/ex33).
+- Sentinela `-1` do memo que coincide com resposta válida.
+- StreamTokenizer: `in.nval` é `double`; strings com `#`/`.` usar `BufferedReader` (ex34/ex40/ex35).
+- Recursão funda → StackOverflow → Thread com stack grande.
+- Esquecer `out.close()` (saída some!). Imprima exatamente o formato (ex35: `"Case #k: ..."`).
+- Contagem mod: `% MOD` em toda soma/produto; subtração: `(x - y + MOD) % MOD`.
