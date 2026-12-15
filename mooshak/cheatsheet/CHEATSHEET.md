@@ -69,30 +69,79 @@ Linha com espaços → `in.readLine()`. Até EOF: `while ((line = in.readLine())
 Vários casos: `int cases = Integer.parseInt(next()); for (int z = 0; z < cases; z++){ ... }`.
 **Recursão funda** (≥ 1e4 níveis: DFS em grafo grande): rode tudo numa Thread (ver PC043).
 
-**Grafos — sempre leio as arestas numa `ArrayList<Node> edges` e construo o que precisar:**
+**Grafos — padrão único: leio as arestas numa `ArrayList<Node> edges` (`readEdges`) e monto o
+que o algoritmo pede com uma destas funções.** Todas criam as salas de `0` até `nRooms`, então
+servem para salas **0..n-1** e **1..n** sem mudar nada.
+
+| Preciso de | Chamada | Usado em |
+|---|---|---|
+| ler as arestas | `ArrayList<Node> edges = readEdges(nEdges, weighted);` | todos |
+| vizinhos **sem** peso | `buildNeighbors(nRooms, edges, directed, false)` | BFS, Kahn, SCC (PC043, PC046) |
+| grafo **invertido** | `buildNeighbors(nRooms, edges, true, true)` | Kosaraju (PC043) |
+| vizinhos **com** peso | `buildGraph(nRooms, edges, directed)` | Dijkstra (PC045, seção 8) |
+| vizinhos com **id da aresta** | `buildWithIds(nRooms, edges)` | pontes (seção 8) |
+| lista de arestas pura | `edges` direto | Bellman-Ford (PC046), Kruskal, fluxo (PC047) |
+
 ```java
-// vizinhos SEM peso (BFS / DFS / Kahn / SCC). Salas 1..n (0..n-1: i = 0; i < n)
-HashMap<Integer, HashSet<Integer>> map = new HashMap<>();
-for (int i = 1; i <= nRooms; i++){
-    map.put(i, new HashSet<>());          // TODAS as salas, senão get() dá null
-}
-for (Node edge : edges){
-    map.get(edge.from).add(edge.to);
-    // não dirigido: map.get(edge.to).add(edge.from);
-    // grafo invertido: reversed.get(edge.to).add(edge.from);
+// (1) lê nEdges arestas "from to" (ou "from to weight") para a lista edges
+static ArrayList<Node> readEdges(int nEdges, boolean weighted) throws IOException{
+    ArrayList<Node> edges = new ArrayList<>();
+    for (int i = 0; i < nEdges; i++){
+        int from = Integer.parseInt(next());
+        int to = Integer.parseInt(next());
+        int weight = 1;
+        if (weighted) weight = Integer.parseInt(next());
+        edges.add(new Node(from, to, weight));
+    }
+    return edges;
 }
 
-// vizinhos COM peso (Dijkstra); o do ex45 (PC045) só vai até nRooms - 1
+// (2) vizinhos SEM peso (BFS / DFS / Kahn / SCC); reversed = grafo invertido
+static HashMap<Integer, HashSet<Integer>> buildNeighbors(int nRooms,
+        ArrayList<Node> edges, boolean directed, boolean reversed){
+    HashMap<Integer, HashSet<Integer>> map = new HashMap<>();
+    for (int i = 0; i <= nRooms; i++){
+        map.put(i, new HashSet<>());              // TODAS as salas, senão get() dá null
+    }
+    for (Node edge : edges){
+        int from = edge.from;
+        int to = edge.to;
+        if (reversed){
+            from = edge.to;
+            to = edge.from;
+        }
+        map.get(from).add(to);
+        if (!directed) map.get(to).add(from);
+    }
+    return map;
+}
+
+// (3) vizinhos COM peso (Dijkstra): a lista de cada sala guarda os Node que saem dela
 static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
         ArrayList<Node> edges, boolean directed){
     HashMap<Integer, ArrayList<Node>> graph = new HashMap<>();
-    // de 0 até nRooms: serve para salas 0..n-1 e 1..n
-    for (int i = 0; i <= nRooms; i++) graph.put(i, new ArrayList<>());
+    for (int i = 0; i <= nRooms; i++){
+        graph.put(i, new ArrayList<>());
+    }
     for (Node edge : edges){
         graph.get(edge.from).add(edge);
         if (!directed) graph.get(edge.to).add(new Node(edge.to, edge.from, edge.weight));
     }
     return graph;
+}
+
+// (4) vizinhos com o ID da aresta, {vizinho, id} (pontes: aceita arestas paralelas)
+static HashMap<Integer, ArrayList<int[]>> buildWithIds(int nRooms, ArrayList<Node> edges){
+    HashMap<Integer, ArrayList<int[]>> adj = new HashMap<>();
+    for (int i = 0; i <= nRooms; i++){
+        adj.put(i, new ArrayList<>());
+    }
+    for (int id = 0; id < edges.size(); id++){
+        Node edge = edges.get(id);
+        adj.get(edge.from).add(new int[]{edge.to, id});
+        adj.get(edge.to).add(new int[]{edge.from, id});
+    }
+    return adj;
 }
 ```
 **Grafos escondidos:** grid (`dx/dy`, PC038/040/042/044) · estado = String (PC041) · letras
@@ -305,7 +354,7 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
 **Não confundir com M12:** Kahn só funciona **sem ciclos** (com ciclo ele para antes e sobra nó). Se o grafo tem ciclos e a pergunta é "quem alcança quem" ou "agrupar", é M12.
 | Variação | O que mudar |
 |---|---|
-| nós são números `1..n`, pares `a b` | `topoSort` (seção 8); leitura `map.get(a).add(b)` |
+| nós são números `1..n`, pares `a b` | `map = buildNeighbors(n, readEdges(m, false), true, false)` e `topoSort(n, map)` (seção 8) |
 | ordem **lexicográfica** menor | já usa `PriorityQueue` (qualquer ordem: `ArrayDeque`) |
 | detectar ciclo / `IMPOSSIBLE` | `topoSort` devolve `null` (no PC039: `sb.length() <` nº de letras) |
 | a ordem é **única**? | única só se a fila **nunca** tem 2 ou mais nós ao mesmo tempo |
@@ -323,7 +372,7 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
 | quantas estradas **acrescentar** para todos se alcançarem | depois do `dag`: `hasIn[d] = true` e `hasOut[c] = true` para cada `c → d`; resposta `nComp == 1 ? 0 : max(#sem hasIn, #sem hasOut)` |
 | maior caminho em nº de salas | `coins[i] = 1` (sem ler moedas) |
 | "x é alcançado por todos" | exatamente **um** componente sem `hasOut` e `comp[x]` é ele |
-| salas **0..n-1** | todos os laços de `0` a `n - 1`; o `comp` continua começando em 1 (`++nComp`), porque 0 = "sem componente" |
+| salas **0..n-1** | os laços `for (u = 1; u <= nRooms; ...)` viram `u = 0; u < nRooms`; o `comp` continua começando em 1 (`++nComp`) |
 
 ### M13 — Dijkstra (menor caminho com pesos ≥ 0)
 **Tema:** menor caminho com **pesos não negativos**, usando fila de prioridade.  
@@ -336,7 +385,7 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
 | grafo com `Node` (pesos nas **arestas**) | seção 8 | `long[] d = dijkstra(buildGraph(n, edges, false), 1, n);` `d[n] == Long.MAX_VALUE` → `-1` |
 | grid sem contar a célula inicial | PC044 | `distances[0][0] = 0` e `pq.add(new int[]{0, 0, 0})` |
 | **gargalo** sem renovações | PC045 | `k = 0`; ou o `widest`: PQ máxima e `Math.min(value, w)` |
-| salas **1..n** no PC045 | PC045 | `best = new int[nNodes + 1][k + 1]`, início `best[1][0]`, fila `{MAX, 1, 0}`, resposta em `best[nNodes]`, `buildGraph` da seção 1 |
+| salas **1..n** no PC045 | PC045 | `best = new int[nNodes + 1][k + 1]`, início `best[1][0]`, fila `{MAX, 1, 0}`, resposta em `best[nNodes]` (o `buildGraph` já serve) |
 | **soma** com até K arestas **grátis** | PC045 | `best` cheio de `Integer.MAX_VALUE`, `best[0][0] = 0`; PQ **mínima** `Integer.compare(a[0], b[0])`; `if (value > best[node][used]) continue;` `keep = value + w` com `<`; 2ª transição `value + 0` com `used + 1`; resposta = **menor** `best[n-1][u]` |
 | K **descontos** (paga metade) | PC045 | como a linha acima, 2ª transição `value + w / 2` |
 | **contar** caminhos mínimos | seção 8 | no `dijkstra`: `cnt[start] = 1`; se `newDist < d`: `cnt[to] = cnt[node]`; se `==`: `cnt[to] = (cnt[to] + cnt[node]) % MOD` |
@@ -350,8 +399,8 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
 |---|---|
 | **mínimo**, `-1` se arbitrariamente pequeno | PC046: `Long.MIN_VALUE` → `Long.MAX_VALUE` (no `fill` e nos 2 testes `!=`); `Math.max` → `Math.min`; detecção `distances[edge.to] > distances[edge.from] + edge.weight` |
 | só "existe ciclo?" (alcançável de 1) | depois da rodada extra: `queue.isEmpty()` → não existe |
-| salas **0..n-1** | `distances[0] = 0`; `map` de `0` a `n - 1`; resposta `visited[n - 1]` / `distances[n - 1]` |
-| estradas **não dirigidas** | cada estrada vira 2 `Node` (`a→b` e `b→a`). Cuidado: uma estrada negativa não dirigida já é um ciclo negativo |
+| salas **0..n-1** | `distances[0] = 0`; resposta `visited[n - 1]` / `distances[n - 1]` (o `buildNeighbors` já serve) |
+| estradas **não dirigidas** | depois do `readEdges`, para cada `edge` acrescente `new Node(edge.to, edge.from, edge.weight)`. Cuidado: estrada negativa não dirigida já é ciclo negativo |
 
 ### M15 — Fluxo máximo e emparelhamento
 **Tema:** fluxo máximo (Dinic) numa rede com **fonte** e **sumidouro**.  
@@ -1163,7 +1212,7 @@ public static void main(String[] args) throws IOException{
 }
 ```
 
-### PC043 Coin Collector (Kosaraju + DP no DAG)
+### PC043 Coin Collector (Kosaraju + DP no DAG) · `readEdges` / `buildNeighbors`
 ```java
 // (1) DFS que empilha a sala quando TERMINA
 static void dfs1(int u, HashMap<Integer, HashSet<Integer>> map,
@@ -1209,18 +1258,9 @@ static void solve() throws IOException{
     for (int i = 1; i <= nRooms; i++){
         coins[i] = Long.parseLong(next());
     }
-    HashMap<Integer, HashSet<Integer>> map = new HashMap<>();
-    HashMap<Integer, HashSet<Integer>> reversed = new HashMap<>();
-    for (int i = 1; i <= nRooms; i++){
-        map.put(i, new HashSet<>());
-        reversed.put(i, new HashSet<>());
-    }
-    for (int i = 0; i < nEdges; i++){
-        int from = Integer.parseInt(next());
-        int to = Integer.parseInt(next());
-        map.get(from).add(to);
-        reversed.get(to).add(from);
-    }
+    ArrayList<Node> edges = readEdges(nEdges, false);
+    HashMap<Integer, HashSet<Integer>> map = buildNeighbors(nRooms, edges, true, false);
+    HashMap<Integer, HashSet<Integer>> reversed = buildNeighbors(nRooms, edges, true, true);
     boolean[] visited = new boolean[nRooms + 1];
     ArrayDeque<Integer> stack = new ArrayDeque<>();
     for (int u = 1; u <= nRooms; u++){
@@ -1314,19 +1354,8 @@ public static void main(String[] args) throws IOException{
 }
 ```
 
-### PC045 Complicated Traffic (gargalo com estado (sala, renovações)) — ex45
+### PC045 Complicated Traffic (gargalo com estado (sala, renovações)) — ex45 · `readEdges` / `buildGraph`
 ```java
-static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
-        ArrayList<Node> edges, boolean directed) {
-    HashMap<Integer, ArrayList<Node>> graph = new HashMap<>();
-    for (int i = 0; i < nRooms; i++) graph.put(i, new ArrayList<>());
-    for (Node edge : edges) {
-        graph.get(edge.from).add(edge);
-        if (!directed) graph.get(edge.to).add(new Node(edge.to, edge.from, edge.weight));
-    }
-    return graph;
-}
-
 /**
  * É um problema de caminho de maior gargalo, então faço um Dijkstra com
  * fila de prioridade máxima, em que o valor de um caminho é a menor
@@ -1345,13 +1374,7 @@ static HashMap<Integer, ArrayList<Node>> buildGraph(int nRooms,
 public static void main(String[] args) throws IOException{
     int nNodes = Integer.parseInt(next());
     int nEdges = Integer.parseInt(next());
-    ArrayList<Node> edges = new ArrayList<>();
-    for(int i = 0; i < nEdges; i++){
-        int from = Integer.parseInt(next());
-        int to = Integer.parseInt(next());
-        int weight = Integer.parseInt(next());
-        edges.add(new Node(from, to, weight));
-    }
+    ArrayList<Node> edges = readEdges(nEdges, true);
     int k = Integer.parseInt(next());
     HashMap<Integer, ArrayList<Node>> graph = buildGraph(nNodes, edges, false);
 
@@ -1389,7 +1412,7 @@ public static void main(String[] args) throws IOException{
 }
 ```
 
-### PC046 High Score (Bellman-Ford máximo + ciclo que chega a n) — ex46
+### PC046 High Score (Bellman-Ford máximo + ciclo que chega a n) — ex46 · `readEdges` / `buildNeighbors`
 ```java
 /**
  * Bellman-Ford para o score MÁXIMO: nRooms - 1 rodadas relaxando todas
@@ -1404,13 +1427,7 @@ public static void main(String[] args) throws IOException{
 public static void main(String[] args) throws IOException{
     int nRooms = Integer.parseInt(next());
     int nEdges = Integer.parseInt(next());
-    ArrayList<Node> edges = new ArrayList<>();
-    for (int i = 0; i < nEdges; i++){
-        int from = Integer.parseInt(next());
-        int to = Integer.parseInt(next());
-        int weight = Integer.parseInt(next());
-        edges.add(new Node(from, to, weight));
-    }
+    ArrayList<Node> edges = readEdges(nEdges, true);
     long[] distances = new long[nRooms + 1];
     Arrays.fill(distances, Long.MIN_VALUE);          // MIN = não alcançado
     distances[1] = 0;
@@ -1422,13 +1439,7 @@ public static void main(String[] args) throws IOException{
             }
         }
     }
-    HashMap<Integer, HashSet<Integer>> map = new HashMap<>();
-    for (int i = 1; i <= nRooms; i++){
-        map.put(i, new HashSet<>());
-    }
-    for (Node edge : edges){
-        map.get(edge.from).add(edge.to);
-    }
+    HashMap<Integer, HashSet<Integer>> map = buildNeighbors(nRooms, edges, true, false);
     ArrayDeque<Integer> queue = new ArrayDeque<>();
     for (Node edge : edges){                         // rodada extra, sem atualizar
         if (distances[edge.from] != Long.MIN_VALUE){
@@ -1452,7 +1463,7 @@ public static void main(String[] args) throws IOException{
 }
 ```
 
-### PC047 Book Club (emparelhamento com Dinic) — ex47 / DAA exC6
+### PC047 Book Club (emparelhamento com Dinic) — ex47 / DAA exC6 · `readEdges`
 ```java
 static class Edge {
     int to, rev;
@@ -1561,10 +1572,10 @@ public static void main(String[] args) throws IOException{
         for (int i = 0; i < nPeople; i++){
             mf.addEdge(i + nPeople, sink, 1);
         }
-        for (int i = 0; i < nEdges; i++){
-            int person = Integer.parseInt(next());
-            int book = Integer.parseInt(next());
-            mf.addEdge(person, book + nPeople, 1);
+        // from = pessoa, to = dono do livro que ela quer
+        ArrayList<Node> edges = readEdges(nEdges, false);
+        for (Node edge : edges){
+            mf.addEdge(edge.from, edge.to + nPeople, 1);
         }
         int flow = mf.getMaxFlow();
         if (flow == nPeople) out.println("YES");
@@ -1678,7 +1689,7 @@ static int[] minCoinsUnbounded(int[] values, int maxV){
 ### Ordenação topológica com números (M11)
 ```java
 // Kahn com nós 1..n. Devolve a ordem (a menor lexicográfica) ou null se há ciclo.
-// map = vizinhos SEM peso (seção 1); HashSet ignora a mesma aresta repetida
+// map = buildNeighbors(n, readEdges(m, false), true, false); HashSet ignora aresta repetida
 static ArrayList<Integer> topoSort(int nRooms, HashMap<Integer, HashSet<Integer>> map){
     int[] count = new int[nRooms + 1];                  // arestas que chegam
     for (int u = 1; u <= nRooms; u++){
@@ -1705,7 +1716,8 @@ static ArrayList<Integer> topoSort(int nRooms, HashMap<Integer, HashSet<Integer>
 
 ### Dijkstra em grafo com pesos (M13)
 ```java
-// Tempo O((V+E) log V).   não alcançado = Long.MAX_VALUE
+// graph = buildGraph(n, edges, directed).   Tempo O((V+E) log V).
+// não alcançado = Long.MAX_VALUE
 static long[] dijkstra(HashMap<Integer, ArrayList<Node>> graph, int start, int nRooms){
     long[] distances = new long[nRooms + 1];
     Arrays.fill(distances, Long.MAX_VALUE);
@@ -1735,7 +1747,9 @@ static long[] dijkstra(HashMap<Integer, ArrayList<Node>> graph, int start, int n
 
 ### Floyd-Warshall (todos os pares, n ≤ ~400)
 ```java
-// d[i][i] = 0, sem aresta = Long.MAX_VALUE / 4
+// d[i][i] = 0, sem aresta = Long.MAX_VALUE / 4; depois, para cada Node edge : edges:
+//   d[edge.from][edge.to] = Math.min(d[edge.from][edge.to], edge.weight);
+//   (não dirigido: também d[edge.to][edge.from])
 static void floyd(long[][] d, int n){
     for (int k = 0; k < n; k++){
         for (int i = 0; i < n; i++){
@@ -1802,7 +1816,7 @@ static long kruskal(int nRooms, ArrayList<Node> edges){
 static int[] tin;
 static int[] low;
 static int timer;
-static HashMap<Integer, ArrayList<int[]>> adj;          // adj.get(u) = {v, idAresta}
+static HashMap<Integer, ArrayList<int[]>> adj;          // buildWithIds: adj.get(u) = {v, id}
 static boolean[] isBridge;                              // por id de aresta
 static boolean[] isArt;                                 // por sala
 
@@ -1826,8 +1840,8 @@ static void dfsBridge(int u, int parentEdge){
     }
     if (parentEdge == -1 && children > 1) isArt[u] = true;
 }
-// montar: para cada id: adj.get(from).add(new int[]{to, id});
-//                       adj.get(to).add(new int[]{from, id});
+// montar: adj = buildWithIds(n, edges); tin/low = new int[n + 1];
+//         isBridge = new boolean[edges.size()]; isArt = new boolean[n + 1];
 // rodar: para r = 1..n: if (tin[r] == 0) dfsBridge(r, -1);
 ```
 
