@@ -1,6 +1,7 @@
 # Gera o PDF de impressão a partir do markdown.
-# Uso: python3 gerar_pdf.py CHEATSHEET.md CHEATSHEET.pdf 9.5 8.7 "CHEATSHEET Contest #2 (CC3032)"
-#      (tamanho do texto, tamanho do código; com 9.5 / 8.7 dá 25 páginas A4)
+# Uso: python3 gerar_pdf.py CHEATSHEET.md CHEATSHEET.pdf 9.2 8.5 "CHEATSHEET Contest #2 (CC3032)"
+#      No PDF os Javadocs viram so a linha Tempo/Espaco (o .md mantem completo).
+#      (tamanho do texto, tamanho do código; com 9.2 / 8.5 dá 25 páginas A4)
 import re, sys
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
@@ -30,17 +31,18 @@ st = {
  'td': ParagraphStyle('td', fontName='Body', fontSize=BODY - 0.5, leading=(BODY - 0.5) * 1.18),
  'th': ParagraphStyle('th', fontName='BodyB', fontSize=BODY - 0.5, leading=(BODY - 0.5) * 1.18),
  'h1': ParagraphStyle('h1', fontName='BodyB', fontSize=BODY + 5, leading=BODY + 7, spaceAfter=3),
- 'h2': ParagraphStyle('h2', fontName='BodyB', fontSize=BODY + 3.5, leading=BODY + 5, spaceBefore=5, spaceAfter=2,
+ 'h2': ParagraphStyle('h2', fontName='BodyB', fontSize=BODY + 3.5, leading=BODY + 5, spaceBefore=3, spaceAfter=1.5,
                       textColor=colors.white, backColor=colors.HexColor('#222222'), borderPadding=(1.5, 3, 1.5, 3)),
- 'h3': ParagraphStyle('h3', fontName='BodyB', fontSize=BODY + 1.5, leading=BODY + 3, spaceBefore=4, spaceAfter=1.5,
+ 'h3': ParagraphStyle('h3', fontName='BodyB', fontSize=BODY + 1.5, leading=BODY + 3, spaceBefore=2.5, spaceAfter=1,
                       textColor=colors.HexColor('#0b3d91')),
  'h4': ParagraphStyle('h4', fontName='BodyB', fontSize=BODY + 0.5, leading=BODY + 2, spaceBefore=3, spaceAfter=1),
- 'code': ParagraphStyle('code', fontName='Mono', fontSize=CODE, leading=CODE * 1.13, leftIndent=2,
-                        backColor=colors.HexColor('#f4f4f4'), borderPadding=(1.5, 2, 1.5, 2), spaceBefore=1.5, spaceAfter=2.5),
+ 'code': ParagraphStyle('code', fontName='Mono', fontSize=CODE, leading=CODE * 1.06, leftIndent=2,
+                        backColor=colors.HexColor('#f4f4f4'), borderPadding=(1.5, 2, 1.5, 2), spaceBefore=1, spaceAfter=1.5),
 }
 
 def inline(s):
     s = s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+    s = re.sub(r'\*\*(.+?)\*\*', '\x01\\1\x02', s)      # negrito antes de separar o código
     parts = re.split(r'(`[^`]*`)', s)
     out = []
     for p in parts:
@@ -50,7 +52,16 @@ def inline(s):
             p = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', p)
             p = re.sub(r'(?<![\w*])\*([^*]+)\*(?![\w*])', r'<i>\1</i>', p)
             out.append(p)
-    return ''.join(out)
+    return ''.join(out).replace('\x01', '<b>').replace('\x02', '</b>')
+
+def compact_javadoc(code):
+    # No PDF cada Javadoc vira so a linha "Tempo/Espaco" (a ideia esta no "Ideia" do modelo M).
+    def repl(m):
+        tempo = re.search(r'Tempo:.*', m.group(0))
+        if tempo:
+            return m.group(1) + '// ' + tempo.group(0).strip()
+        return m.group(1) + '// (Javadoc completo no .md)'
+    return re.sub(r'^([ \t]*)/\*\*.*?\*/', repl, code, flags=re.S | re.M)
 
 def table(rows, width):
     head = [c.strip() for c in rows[0].strip().strip('|').split('|')]
@@ -81,7 +92,7 @@ def table(rows, width):
 def build():
     lines = open(SRC).read().splitlines()
     W, H = A4
-    margin = 9 * mm
+    margin = 7 * mm
     width = W - 2 * margin
     story = []
     i = 0
@@ -97,6 +108,7 @@ def build():
             j = i + 1
             while not lines[j].startswith('```'): j += 1
             code = '\n'.join(lines[i + 1:j])
+            code = compact_javadoc(code)
             story.append(Preformatted(code, st['code']))
             i = j + 1; continue
         if l.startswith('|'):
@@ -143,8 +155,8 @@ def build():
         c.restoreState()
 
     doc = BaseDocTemplate(DST, pagesize=A4, leftMargin=margin, rightMargin=margin,
-                          topMargin=8 * mm, bottomMargin=9 * mm, title=TITLE)
-    frame = Frame(margin, 9 * mm, width, H - 17 * mm, leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
+                          topMargin=6 * mm, bottomMargin=8 * mm, title=TITLE)
+    frame = Frame(margin, 8 * mm, width, H - 14 * mm, leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
     doc.addPageTemplates([PageTemplate('p', [frame], onPage=footer)])
     doc.build(story)
 

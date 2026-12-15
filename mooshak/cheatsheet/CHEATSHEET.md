@@ -185,169 +185,439 @@ static HashMap<Integer, ArrayList<int[]>> buildWithIds(int nRooms, ArrayList<Nod
 
 ## 3. PREVISÕES — o que deve cair e o que mudar no modelo
 > O contest usa os **mesmos temas** dos conjuntos #6–#9: o mais provável são problemas **iguais ou
-> variações** destes. Cada modelo tem: **Tema** (a técnica), **Quando aparece** (como o enunciado
+> variações** destes. Cada modelo tem: o título (a técnica), **Quando aparece** (como o enunciado
 > costuma soar), **Ideia** (o estado/transição em uma frase), **Base** (a solução completa nas seções
 > 4–8) e a tabela **variação → o que mudar**. Nada parecido: fluxograma no fim desta seção.
 
 ### M1 — DP em duas sequências (LCS, produto escalar, edição)
-**Tema:** programação dinâmica sobre **duas** listas ou strings ao mesmo tempo.  
 **Quando aparece:** "subsequência" de A e de B na ordem original; parear elementos; maior parte comum; transformar uma string na outra; palíndromo.  
 **Ideia:** `dp[i][j]` = melhor resposta usando os `i` primeiros de A e os `j` primeiros de B. Em cada célula: **parear** `a[i-1]` com `b[j-1]`, ou **pular** um de A, ou pular um de B.  
 **Base:** PC026 (números) · PC029 (uma string só, olhando as duas pontas) · `lcs` / `edit` na seção 8.  
 **Não confundir com M2:** pergunte **quantas sequências?** **Duas** (transformar A em B, comparar A com B) → M1, e `i` e `j` andam em sequências **diferentes**. **Uma** fila que você junta ou corta → M2.
-| Variação | O que mudar na base (linha por linha) |
-|---|---|
-| **LCS** (maior parte comum) de números | PC026: (1) apague o `Arrays.fill(..., Integer.MIN_VALUE)` (o `dp` fica 0); (2) troque o `takeBoth` por `long takeBoth = Long.MIN_VALUE; if (alice[i-1] == bob[j-1]) takeBoth = dp[i-1][j-1] + 1;` (`MIN` = opção proibida) — é o meu m113 |
-| LCS de **strings** | `lcs` da seção 8, ou o item acima com `a.charAt(i-1) == b.charAt(j-1)` |
-| pode ter **zero** pares | PC026: apague o `Arrays.fill(..., Integer.MIN_VALUE)` e use `takeBoth = dp[i-1][j-1] + currentProduct` — é o meu m112 |
-| **mínimo** em vez de máximo | PC026: `Integer.MIN_VALUE` → `Integer.MAX_VALUE` e os 3 `Math.max` → `Math.min` (o `dp` é `long`: a soma não estoura) |
-| **exatamente K** pares | código pronto na seção 8 (meu m111): camadas `dp[l][i][j]`; **pular** lê da camada `l`, **parear** lê de `l - 1`; camada 0 = 0; `Long.MIN_VALUE` = impossível; resposta `dp[K][n][m]` |
-| **no máximo K** / **de 1 a K** pares | o mesmo código; resposta = maior `dp[l][n][m]` com `l` de **0** a `K` / de **1** a `K` |
-| transformar A em B (inserir/remover/trocar) | `edit` da seção 8 com `dp[a.length() + 1][b.length() + 1]` cheio de `-1`: `edit(0, 0, a, b, dp)` (meu m114) |
-| operações com **custos diferentes** | no `edit`: `1 + Math.min(...)` → `Math.min(cTroca + replace, Math.min(cRem + delete, cIns + insert))`; bases: `return (b.length() - j) * cIns;` e `return (a.length() - i) * cRem;` |
-| palíndromo com inserir/remover/trocar | PC029 sem mudar nada |
-| palíndromo **só inserções** (ou só remoções) | PC029: apague a linha do `replace` e use `1 + Math.min(insert, delete)` (dá o mesmo que `n - lcs(s, reverso)`) |
-| maior **subsequência palindrômica** | `lcs(0, 0, s, reverso, dp)` com `reverso = new StringBuilder(s).reverse().toString()` |
+| Variação | Onde mexer | O que fazer (e por quê) |
+|---|---|---|
+| **LCS** (maior parte comum) de números | PC026: o `fill` e o `takeBoth` | (1) apague o `Arrays.fill(..., Integer.MIN_VALUE)`: o `dp` fica 0 (zero pares em comum é válido). (2) `takeBoth = Long.MIN_VALUE; if (alice[i-1] == bob[j-1]) takeBoth = dp[i-1][j-1] + 1;` → opção proibida = `MIN` e o `Math.max` final não muda (meu m113) |
+| LCS de **strings** | — | `lcs` da seção 8 (`dp` cheio de `-1`), ou o item acima com `a.charAt(i - 1) == b.charAt(j - 1)` |
+| pode escolher **zero** pares | PC026: o `fill` e o `takeBoth` | apague o `fill` (0 = "nenhum par, permitido") e use `takeBoth = dp[i-1][j-1] + currentProduct` (o `Math.max(currentProduct, ...)` vira sobra) (meu m112) |
+| **mínimo** em vez de máximo | PC026: `fill` e os 3 `Math.max` | `Integer.MIN_VALUE` → `Integer.MAX_VALUE` e `Math.max` → `Math.min` nos três. O `dp` é `long`: `MAX_VALUE` de `int` + produto não estoura |
+| **exatamente K** pares | código pronto na seção 8 | camadas `dp[l][i][j]` (`l` = pares): **pular** lê da camada `l` (não muda a conta), **parear** lê de `l - 1` (antes eu tinha um par a menos). Camada 0 = 0; `Long.MIN_VALUE` = impossível; resposta `dp[K][n][m]` (meu m111) |
+| **no máximo K** / **de 1 a K** | resposta do item acima | mesmo código; resposta = maior `dp[l][n][m]` com `l` de **0** (ou **1**) até `K` |
+| transformar A em B | `edit` (seção 8) | `dp[a.length() + 1][b.length() + 1]` cheio de `-1`; `edit(0, 0, a, b, dp)`. Vários casos: `dp` novo por caso (meu m114) |
+| operações com **custos diferentes** | `edit`: bases e o `return` | `return (b.length() - j) * cIns;` e `return (a.length() - i) * cRem;`; no fim `Math.min(cTroca + replace, Math.min(cRem + delete, cIns + insert))` |
+| palíndromo com inserir/remover/trocar | — | PC029 sem mudar nada |
+| palíndromo **só inserções** (ou só remoções) | PC029: o `return` final | apague a linha do `replace` e use `1 + Math.min(insert, delete)`. Inserir e remover custam o mesmo aqui (dá `n - lcs(s, reverso)`) |
+| maior **subsequência palindrômica** | — | `lcs(0, 0, s, new StringBuilder(s).reverse().toString(), dp)` |
 
 ### M2 — DP em intervalo
-**Tema:** programação dinâmica sobre um **pedaço contínuo** `[i..j]` de uma fila.  
 **Quando aparece:** juntar vizinhos até sobrar um; ordem de operações; colocar parênteses; cortar em posições dadas. O custo depende da **ordem**.  
 **Ideia:** `aux(i, j)` = melhor custo do intervalo `[i..j]`. Teste todo `k` como a **última** operação: `aux(i, k) + aux(k+1, j) + custo de juntar os dois lados`.  
 **Base:** PC027 (Mixtures).  
 **Não confundir com M1:** aqui `i` e `j` são as duas pontas da **mesma** fila (`aux(i, j)` = o pedaço `[i..j]`). Se o enunciado tem **duas** palavras/listas, é M1.
-| Variação | O que mudar na base (linha por linha) |
-|---|---|
-| juntar vizinhos com custo = **soma** (pilhas) | PC027: apague o `% 100`; `leftColor * rightColor` → `prefix[j + 1] - prefix[i]` (o tamanho do bloco juntado) |
-| **cortar vara** (`L c` e as posições) | é o item acima ao contrário (desfazer um corte = juntar dois pedaços). Na `main`: leia `L` e `c`; monte `pos = {0, p1, ..., pc, L}`; os pedaços são `len[t] = pos[t+1] - pos[t]` (são `c + 1`); faça o `prefix` de `len` e chame `aux(0, c, prefix, dp)` |
-| multiplicação de **matrizes** (`n` e `p0..pn`) | sem `prefix`: leia `p[0..n]` e passe `p` ao `aux`; custo `(long) p[i] * p[k + 1] * p[j + 1]`; chame `aux(0, n - 1, p, dp)` |
-| **maximizar** | `minSmoke = Long.MIN_VALUE` e `if (total > minSmoke)` |
-| partir string em **palíndromos** (mín. de cortes) | no começo do `aux`: `if (ehPalindromo(s, i, j)) return 0;` (laço das pontas); custo do `k`: `+ 1` no lugar das cores |
-| vários casos de teste | já cria `prefix` e `dp` dentro do laço de casos (mantenha) |
+| Variação | Onde mexer | O que fazer (e por quê) |
+|---|---|---|
+| juntar vizinhos, custo = **soma** dos dois | PC027: dentro do `for (k)` | apague os dois `% 100` e troque `leftColor * rightColor` por `prefix[j + 1] - prefix[i]` (o tamanho do bloco que nasce). Trecho abaixo |
+| **cortar vara** (`L c` e as posições) | PC027: a `main` | cortar é juntar **ao contrário**: desfazer um corte = juntar dois pedaços, e o custo é o tamanho do pedaço. Monte os **comprimentos** dos pedaços e use o item acima. Trecho abaixo |
+| multiplicação de **matrizes** (`n` e `p0..pn`) | PC027: a `main` e o custo | sem `prefix`: leia `p[0..n]`, passe `p` no lugar do `prefix`, chame `aux(0, n - 1, p, dp)`. Custo no trecho abaixo (`(long)` antes de multiplicar) |
+| **maximizar** | PC027: `minSmoke` | `long minSmoke = Long.MIN_VALUE;` e `if (total > minSmoke)` |
+| partir string em **palíndromos** (mín. de cortes) | PC027: começo do `aux` e o custo | 1ª linha do `aux`: `if (ehPalindromo(s, i, j)) return 0;` (laço comparando as pontas); custo de cada `k`: `aux(i, k) + aux(k + 1, j) + 1` |
+| vários casos de teste | PC027: a `main` | mantenha `prefix` e `dp` criados **dentro** do laço de casos |
+
+**Trecho pronto — custo = soma (no `for (k)` do `aux`):**
+```java
+long total = aux(i, k, prefix, dp)
+        + aux(k + 1, j, prefix, dp)
+        + prefix[j + 1] - prefix[i];           // custo = tamanho do bloco juntado
+```
+
+**Trecho pronto — cortar vara (a `main` inteira; `aux` com o custo acima):**
+```java
+int L = Integer.parseInt(next());
+int c = Integer.parseInt(next());
+int[] pos = new int[c + 2];                         // 0, os c cortes, L
+for (int i = 1; i <= c; i++){
+    pos[i] = Integer.parseInt(next());
+}
+pos[c + 1] = L;
+int n = c + 1;                                      // c cortes = c + 1 pedaços
+int[] prefix = new int[n + 1];
+for (int t = 0; t < n; t++){
+    prefix[t + 1] = prefix[t] + (pos[t + 1] - pos[t]);   // tamanho do pedaço t
+}
+long[][] dp = new long[n][n];
+for (int i = 0; i < n; i++){
+    Arrays.fill(dp[i], -1);
+}
+out.println(aux(0, n - 1, prefix, dp));
+```
+
+**Trecho pronto — matrizes (o custo dentro do `for (k)`):**
+```java
+long total = aux(i, k, p, dp)
+        + aux(k + 1, j, p, dp)
+        + (long) p[i] * p[k + 1] * p[j + 1];    // (p[i] x p[k+1]) vezes (p[k+1] x p[j+1])
+```
 
 ### M3 — Maior subsequência crescente (LIS)
-**Tema:** subsequência crescente mais longa, com busca binária (O(n log n)).  
 **Quando aparece:** "crescente", "sobe e depois desce", "maior sequência ordenada", caixas ou envelopes um dentro do outro.  
 **Ideia:** `getMaxSeqAsc(nums, reverse)` devolve, para cada `i`, o tamanho da maior subsequência **estritamente** crescente que **termina** em `i` (vindo da esquerda ou da direita).  
 **Base:** PC028 (Wavio).  
 **Não confundir com M5:** o enunciado pede o **tamanho** (a maior/melhor) → M3. Se pede **quantas** sequências existem → M5.
-| Variação | O que mudar na base (linha por linha) |
-|---|---|
-| só a maior crescente (LIS) | `main`: só `getMaxSeqAsc(nums, false)` e a resposta é o maior valor do vetor |
-| **bitônica** (lados de tamanhos diferentes) | `main`: `2 * Math.min(leftToRight[k], rightToLeft[k]) - 1` → `leftToRight[k] + rightToLeft[k] - 1` |
-| **não-estrita** (`≤`) | no `while` do `getMaxSeqAsc`, troque o `if / else if / else` inteiro por `if (toCompare <= curr) left = mid + 1; else right = mid - 1;` |
-| estritamente **decrescente** | antes de chamar: `for (i) nums[i] = -nums[i];` |
-| **soma** máxima (n ≤ ~5000) | não use o `tail` (ele troca o número grande pelo pequeno): `best[i] = nums[i]; for (j < i) if (nums[j] < nums[i]) best[i] = Math.max(best[i], best[j] + nums[i]);` resposta = maior `best[i]` (meu m322, `long`) |
-| **envelopes** / caixas `(w, h)` | `Arrays.sort(env, (x, y) -> x[0] != y[0] ? x[0] - y[0] : y[1] - x[1]);` (h **decrescente** no empate); depois `getMaxSeqAsc` nas alturas e pegue o maior |
-| imprimir a subsequência | use a versão O(n²) e guarde `parent[i] = j` quando `best[i]` melhora; volte do maior seguindo `parent` |
+| Variação | Onde mexer | O que fazer (e por quê) |
+|---|---|---|
+| só a maior crescente (LIS) | PC028: a `main` | só `getMaxSeqAsc(nums, false)`; resposta = maior valor do vetor (não precisa do `reverse`) |
+| **bitônica** (lados de tamanhos diferentes) | PC028: o `currentWavio` | `leftToRight[k] + rightToLeft[k] - 1` no lugar de `2 * Math.min(...) - 1` (o pico conta uma vez só) |
+| **não-estrita** (`≤`) | `getMaxSeqAsc`: o `while` | troque o `if / else if / else` inteiro por `if (toCompare <= curr) left = mid + 1; else right = mid - 1;` (procura a primeira posição **>** curr) |
+| estritamente **decrescente** | antes de chamar | `for (int i = 0; i < m; i++) nums[i] = -nums[i];` |
+| **soma** máxima (n ≤ ~5000) | troque o `getMaxSeqAsc` | o `tail` troca o número grande pelo pequeno (bom para tamanho, péssimo para soma). Use O(n²). Trecho abaixo (meu m322) |
+| **envelopes** / caixas `(w, h)` | a `main` | ordene por `w` e, no empate, `h` **decrescente**; LIS estrita nas alturas. Trecho abaixo |
+| imprimir a subsequência | versão O(n²) | guarde `parent[i] = j` quando `best[i]` melhora; comece no maior e siga `parent` |
+
+**Trecho pronto — soma máxima (substitui o `getMaxSeqAsc`):**
+```java
+// best[i] = maior SOMA de uma subseq. ESTRITAMENTE crescente que termina em i
+static long[] getMaxSumAsc(int[] nums){
+    int m = nums.length;
+    long[] best = new long[m];
+    for (int i = 0; i < m; i++){
+        best[i] = nums[i];                          // só ele mesmo
+        for (int j = 0; j < i; j++){
+            if (nums[j] < nums[i]){                 // nums[i] pode vir depois de nums[j]
+                best[i] = Math.max(best[i], best[j] + nums[i]);
+            }
+        }
+    }
+    return best;                                    // resposta = maior best[i]
+}
+```
+
+**Trecho pronto — envelopes (a `main`; usa o `getMaxSeqAsc` do PC028):**
+```java
+int n = Integer.parseInt(next());
+int[][] env = new int[n][2];                        // {largura, altura}
+for (int i = 0; i < n; i++){
+    env[i][0] = Integer.parseInt(next());
+    env[i][1] = Integer.parseInt(next());
+}
+// largura crescente; largura igual -> altura DECRESCENTE (não deixa encaixar iguais)
+Arrays.sort(env, (x, y) -> x[0] != y[0] ? x[0] - y[0] : y[1] - x[1]);
+int[] heights = new int[n];
+for (int i = 0; i < n; i++){
+    heights[i] = env[i][1];
+}
+int[] len = getMaxSeqAsc(heights, false);            // LIS estrita nas alturas
+int answer = 0;
+for (int i = 0; i < n; i++){
+    answer = Math.max(answer, len[i]);
+}
+out.println(answer);
+```
 
 ### M4 — Mochila (knapsack) e moedas
-**Tema:** escolher itens com **custo** e **valor** dentro de um **orçamento**.  
 **Quando aparece:** "preço máximo", "capacidade", cópias de cada item, moedas, troco, "de quantas formas pagar".  
 **Ideia:** `dp[w]` = melhor valor usando orçamento `w`. `w` **descendo** = cada item uma vez; `w` **subindo** = ilimitado. Cópias: pacotes 1, 2, 4, … (binary splitting).  
 **Base:** PC031 (Book Shop II) · `minCoinsBounded` / `minCoinsUnbounded` na seção 8.  
 **Não confundir com M13:** aqui "peso" é o **custo de um item**, não de uma aresta. Sem cidades/salas ligadas por estradas, só itens + capacidade → M4.
-| Variação | O que mudar na base (linha por linha) |
-|---|---|
-| **0/1** (uma cópia de cada) | PC031: apague o `for (int b = 1; quant > 0; b <<= 1)` e use direto `for (int w = budget; w >= prices[i]; w--) dp[w] = Math.max(dp[w], dp[w - prices[i]] + sizes[i]);` |
-| **ilimitado** | o mesmo laço com `w` **subindo**: `for (int w = prices[i]; w <= budget; w++)` |
-| preço **exatamente** W | `Arrays.fill(dp, Integer.MIN_VALUE); dp[0] = 0;` e só atualize se `dp[w - preço] != Integer.MIN_VALUE`; `dp[budget] == MIN` → impossível |
-| **mínimo de moedas** (limitadas / ilimitadas) | `minCoinsBounded(values, counts, X)[X]` / `minCoinsUnbounded(values, X)[X]` (seção 8); resultado `>= INF` → `-1` |
-| **PC030** (pago com as minhas, troco ilimitado) | `pay = minCoinsBounded(...)`, `change = minCoinsUnbounded(...)`; resposta = `min(pay[t] + change[t - preço])` para todo `t >= preço` com os dois `< INF` (comentário na seção 8) |
-| **quantas formas** (ordem não importa) | `long[] dp = new long[X + 1]; dp[0] = 1;` `for (coin) for (v = coin; v <= X; v++) dp[v] = (dp[v] + dp[v - coin]) % MOD;` |
-| quantas formas (**ordem importa**) | o mesmo com os `for` **trocados**: `v` por fora, `coin` por dentro (com `if (coin <= v)`) |
-| W enorme, valores pequenos | inverta: `dp[v]` = menor preço para conseguir valor `v`; resposta = maior `v` com `dp[v] <= budget` |
+| Variação | Onde mexer | O que fazer (e por quê) |
+|---|---|---|
+| **0/1** (uma cópia de cada) | PC031: o laço dos bundles | apague o `for (int b = 1; quant > 0; b <<= 1)` e use direto `for (int w = budget; w >= prices[i]; w--) dp[w] = Math.max(dp[w], dp[w - prices[i]] + sizes[i]);` (descendo = cada item uma vez) |
+| **ilimitado** | o mesmo laço | `w` **subindo**: `for (int w = prices[i]; w <= budget; w++)` (subindo = o item pode ser usado de novo) |
+| preço **exatamente** W | PC031: o `dp` | `Arrays.fill(dp, Integer.MIN_VALUE); dp[0] = 0;` e só atualize se `dp[w - preço] != Integer.MIN_VALUE`. No fim, `MIN` → impossível |
+| **mínimo de moedas** | seção 8 | `minCoinsBounded(values, counts, X)[X]` (limitadas) ou `minCoinsUnbounded(values, X)[X]`; resultado `>= INF` → `-1` |
+| **PC030** (pago com as minhas, troco ilimitado) | seção 8 | `pay = minCoinsBounded(...)`, `change = minCoinsUnbounded(...)`; resposta = menor `pay[t] + change[t - preço]` para todo `t >= preço` com os dois `< INF`. Valores em unidades de 5c |
+| **quantas formas** (ordem não importa) | novo laço | `long[] dp = new long[X + 1]; dp[0] = 1;` e `for (int coin : coins) for (int v = coin; v <= X; v++) dp[v] = (dp[v] + dp[v - coin]) % MOD;` |
+| quantas formas (**ordem importa**) | o laço acima | troque os `for`: `v` por fora e `coin` por dentro, com `if (coin <= v)` |
+| W enorme, valores pequenos | inverta o `dp` | `dp[v]` = menor preço para juntar valor `v`; resposta = maior `v` com `dp[v] <= budget` |
 
 ### M5 — Contar sequências com regras (DP de contagem)
-**Tema:** contar **quantas** sequências válidas existem, com memoização.  
 **Quando aparece:** "de quantas maneiras", "quantas sequências", regras como "no máximo k seguidos", "B nunca passa A", turnos alternados.  
 **Ideia:** estado = o mínimo que preciso saber para continuar (quanto cada um já usou, de quem é a vez). Base: terminou certo → `1`. Resposta = **soma** sobre as jogadas válidas.  
 **Base:** PC033 (Football Teams).  
 **Não confundir com M3:** M5 responde **quantas**; se pede a **maior** sequência, é M3.  
 **Não confundir com M8:** M5 monta sequências **livres** de tamanho `n`. Se pede "quantos **números** entre `a` e `b`", é M8.
-| Variação | O que mudar na base (linha por linha) |
-|---|---|
-| resposta **mod** `1e9+7` | PC033: nas duas somas, `acc = (acc + solve(...)) % MOD;` |
-| sem limite de seguidos | chame com `maxSeq = half` |
-| strings de A/B **sem mais de k iguais seguidas** | troque o estado: `solve(pos, last, run)` = formas de completar; base `pos == n → 1`; `for (c = 0; c < 2; c++){ nr = (c == last) ? run + 1 : 1; if (nr <= k) acc += solve(pos + 1, c, nr); }`; `dp[n + 1][2][k + 1]` com `-1`; resposta `solve(1, 0, 1) + solve(1, 1, 1)` |
-| caminhos no grid (só ↓ e →) com `#` | iterativo: `dp[0][0] = 1`; `dp[i][j] = '#' ? 0 : (dp[i-1][j] + dp[i][j-1]) % MOD` (com `i-1`, `j-1` ≥ 0) |
-| contar com regra "depois de X só pode Y" | estado `(posição, último)`; some sobre os próximos permitidos |
+| Variação | Onde mexer | O que fazer (e por quê) |
+|---|---|---|
+| resposta **mod** `1e9+7` | PC033: as duas somas | `acc = (acc + solve(...)) % MOD;` (e `static final long MOD = 1000000007L;`) |
+| sem limite de seguidos | PC033: a chamada | chame com `maxSeq = half` |
+| strings de A/B **sem mais de k iguais seguidas** | troque o `solve` | o estado vira (posição, última letra, quantas iguais seguidas). Trecho abaixo |
+| caminhos no grid (só ↓ e →) com `#` | iterativo, sem `solve` | `dp[0][0] = 1`; para cada célula: `#` → 0, senão `(dp[i-1][j] + dp[i][j-1]) % MOD` (só os vizinhos que existem) |
+| "depois de X só pode vir Y" | estado | estado `(posição, último)`; some sobre os próximos permitidos (igual ao trecho, trocando a regra) |
+
+**Trecho pronto — A/B sem mais de k iguais seguidas:**
+```java
+// formas de completar a partir de pos; last = última letra (0 = A, 1 = B);
+// run = quantas iguais seguidas no fim
+static long solve(int pos, int last, int run, int n, int k, long[][][] dp){
+    if (pos == n) return 1;
+    if (dp[pos][last][run] != -1) return dp[pos][last][run];
+    long acc = 0;
+    for (int c = 0; c < 2; c++){
+        int newRun = 1;                             // letra diferente: começa sequência nova
+        if (c == last) newRun = run + 1;
+        if (newRun <= k){
+            acc = (acc + solve(pos + 1, c, newRun, n, k, dp)) % MOD;
+        }
+    }
+    return dp[pos][last][run] = acc;
+}
+// main: dp = new long[n + 1][2][k + 1] cheio de -1;
+//       resposta = (solve(1, 0, 1, ...) + solve(1, 1, 1, ...)) % MOD  (1ª letra A ou B)
+```
 
 ### M6 — Escolher k posições com distância mínima (pegar/pular)
-**Tema:** DP de **pegar ou pular** numa linha de posições.  
 **Quando aparece:** colocar `k` pontes, postes ou lojas com **pelo menos `g`** de distância entre elas; "não podem ser vizinhos".  
 **Ideia:** `rec(b, c)` = custo mínimo para colocar `b` itens a partir da coluna `c`: **pular** (`c + 1`) ou **pegar** (`custo[c] + rec(b - 1, c + gap)`).  
 **Base:** função `rec` do PC034 (Bridge Building). A BFS do PC034 só serve para calcular o custo de cada coluna.
-| Variação | O que mudar na base (linha por linha) |
-|---|---|
-| custo de cada posição **já vem na entrada** | PC034: apague `flood`, `land`, `northFarthest/southFarthest`; `distances[c]` = o valor lido; chame `rec(b, 0, dp, distances, gap, n)` |
-| distância mínima `g` entre **índices** | `gap = g`. (No PC034 era `minimumSpace + 1` porque "separadas por s colunas" = índices a `s + 1`.) |
-| impossível → `-1` | `int r = rec(...); if (r >= 10000000) r = -1;` |
-| **maximizar** | `if (c >= cols) return -10000000;` e `Math.max(skip, take)` |
-| quantos quiser, sem vizinhos (**house robber**) | estado só `c`: `rec(c) = c >= n ? 0 : Math.max(rec(c + 1), val[c] + rec(c + 2))`; se os valores podem ser negativos, o `-1` do memo colide: use `Integer.MIN_VALUE` como "não calculado" |
+| Variação | Onde mexer | O que fazer (e por quê) |
+|---|---|---|
+| custo de cada posição **já vem na entrada** | PC034: a `main` | apague `flood`, `land`, `northFarthest/southFarthest`; `distances` = os valores lidos. Trecho abaixo |
+| distância mínima `g` entre **índices** | o `gap` | `gap = g`. No PC034 era `minimumSpace + 1` porque "separadas por s colunas" = índices distantes `s + 1` |
+| impossível → `-1` | depois do `rec` | o `rec` devolve `10000000` quando não cabe: `if (answer >= 10000000) answer = -1;` |
+| **maximizar** | `rec` | `if (c >= cols) return -10000000;` e `Math.max(skip, take)`; o `-1` do memo continua ok se os custos forem ≥ 0 |
+| quantos quiser, **sem vizinhos** (house robber) | troque o `rec` | estado só `c`. Se os valores podem ser negativos, o `-1` do memo colide com respostas: use `Long.MIN_VALUE`. Trecho abaixo |
+
+**Trecho pronto — k posições com custos lidos (a `main`; `rec` igual ao PC034):**
+```java
+int n = Integer.parseInt(next());
+int b = Integer.parseInt(next());
+int g = Integer.parseInt(next());
+int[] distances = new int[n];                       // custo de cada posição (lido)
+for (int i = 0; i < n; i++){
+    distances[i] = Integer.parseInt(next());
+}
+int[][] dp = new int[b + 1][n];
+for (int[] row : dp) Arrays.fill(row, -1);
+int answer = rec(b, 0, dp, distances, g, n);         // gap = g: próximo índice >= i + g
+if (answer >= 10000000) answer = -1;                 // não coube: impossível
+out.println(answer);
+```
+
+**Trecho pronto — house robber:**
+```java
+// maior soma escolhendo posições NÃO vizinhas a partir de c (pode não escolher nenhuma)
+static long rob(int c, int[] val, long[] dp){
+    if (c >= val.length) return 0;
+    if (dp[c] != Long.MIN_VALUE) return dp[c];     // MIN = não calculado (-1 é resposta)
+    long skip = rob(c + 1, val, dp);
+    long take = val[c] + rob(c + 2, val, dp);       // pegou c: pula o vizinho
+    return dp[c] = Math.max(skip, take);
+}
+// main: long[] dp = new long[n]; Arrays.fill(dp, Long.MIN_VALUE); rob(0, val, dp)
+```
 
 ### M7 — Jogos de dois jogadores (ganhadora / perdedora)
-**Tema:** memoização sobre as posições de um jogo em que os dois jogam bem.  
 **Quando aparece:** "winning/losing position", "quem ganha se os dois jogarem perfeitamente", tirar pedras, comer biscoitos.  
 **Ideia:** uma posição é **ganhadora** se existe **uma** jogada que leva a uma posição **perdedora**. Guarde cada posição numa `String key` dentro de um `HashMap<String, Boolean>`.  
 **Base:** PC035 (Chomp).
-| Variação | O que mudar na base (linha por linha) |
-|---|---|
-| tirar **1..k** pedras (quem não joga perde) | sem `HashMap`: `boolean[] win = new boolean[n + 1];` `for (x = 1..n) for (y = 1..min(k, x)) if (!win[x - y]) win[x] = true;` → `win[n] ? "first" : "second"` |
-| tirar quantidades de um **conjunto S** | o mesmo com `for (int y : S) if (y <= x && !win[x - y]) win[x] = true;` |
-| quem tira a última **perde** | `win[0] = true` (quem recebe 0 pedras ganha: o outro tirou a última) |
-| estado complexo (tabuleiro, vetor) | PC035: troque só o laço de jogadas dentro do `isWinning`; a chave continua `Arrays.toString(state)` |
-| várias pilhas **independentes** | Grundy: `g[x] = mex{ g[x - y] }`; ganha quem começa se o XOR dos `g` ≠ 0 |
-| saída `Case #k:` | copie o `println` do PC035 |
+| Variação | Onde mexer | O que fazer (e por quê) |
+|---|---|---|
+| tirar **1..k** pedras (quem não joga perde) | sem `HashMap` | estado é só `n`: um `boolean[] win`. Trecho abaixo |
+| tirar quantidades de um **conjunto S** | o `for (y)` do trecho | `for (int y : S) if (y <= x && !win[x - y]) win[x] = true;` |
+| quem tira a última **perde** | `win[0]` | `win[0] = true` (quem recebe 0 pedras ganha: o outro tirou a última) |
+| estado complexo (tabuleiro, vetor) | PC035: o laço de jogadas | mantenha `isWinning` e a chave `Arrays.toString(state)`; troque só como o `next` é gerado |
+| várias pilhas **independentes** | Grundy | `g[x] = mex{ g[x - y] }` (menor inteiro ≥ 0 que não aparece); quem começa ganha se o XOR dos `g` ≠ 0 |
+| saída `Case #k:` | `println` | copie a linha do PC035 |
+
+**Trecho pronto — pedras (dentro do laço de casos):**
+```java
+boolean[] win = new boolean[n + 1];             // win[0] = false: quem não joga perde
+for (int x = 1; x <= n; x++){
+    for (int y = 1; y <= Math.min(k, x); y++){  // conjunto S: for (int y : S) if (y <= x)
+        if (!win[x - y]) win[x] = true;         // existe jogada que deixa o outro perdendo
+    }
+}
+if (win[n]) out.println("first");
+else out.println("second");
+```
 
 ### M8 — DP de dígitos
-**Tema:** contar números de um **intervalo** olhando os **dígitos** (decimais ou binários).  
 **Quando aparece:** "quantos números entre a e b têm …" (soma dos dígitos, mais uns que zeros, sem dígitos iguais vizinhos). O intervalo é grande demais para testar um por um.  
 **Ideia:** resposta = `f(b) - f(a - 1)`. `f(x)` monta o número dígito a dígito com `count(pos, estado, tight, started)`. `tight` = ainda igual a `x`; memo só quando `!tight`.  
 **Base:** PC037 (This is the way).  
 **Não confundir com M5:** M8 só existe quando há um **intervalo de números** `[a, b]` (o `tight` é o limite `b`). Sequências livres de A/B com regras → M5.
-| Variação | O que mudar na base (linha por linha) |
-|---|---|
-| **decimal** em vez de binário | em `f`: `Long.toBinaryString(x)` → `Long.toString(x)`; em `count`: `int limit = 9;` (continua `if (tight) limit = bits[pos];`) |
-| **soma dos dígitos = S** (TREINO 8.1) | (1) parâmetro `diff` → `soma` e acrescente `int S` em `count` e `f`; (2) 1ª linha do `count`: `if (soma > S) return 0;` (3) base: `if (started && soma == S) return 1;` (4) no laço apague as linhas `newDiff` e chame `count(pos + 1, soma + d, ...)`; (5) `nowStarted = started \|\| d != 0`; (6) memo **sem** `+ 70`: `dp[pos][soma][s]` e `new long[bits.length][S + 1][2]`; (7) `main` lê `a b S` e imprime `f(b, S) - f(a - 1, S)` |
-| soma divisível por K | como a linha acima, mas guarde `soma % K`: chamada `(soma + d) % K`, base `soma == 0`, memo `[len][K][2]`, sem o corte `soma > S` |
-| exatamente **k uns** em binário | a "soma dos dígitos" em binário (cada `d` é 0 ou 1): mantenha `toBinaryString` e `limit = 1` |
-| **sem dígitos vizinhos iguais** | troque `diff` por `last` (0..9; **10** = ainda não começou): no laço `if (nowStarted && started && d == last) continue;` chamada com `nowStarted ? d : 10`; base `return started ? 1 : 0`; memo `[len][11][2]` |
-| quantos **zeros** (ou dígito x) | conte o dígito só se `nowStarted` (zero à esquerda não conta) |
-| intervalo com `a = 0` | `f` conta de 1 a x; se o 0 entra na resposta, some 1 à parte |
+| Variação | Onde mexer | O que fazer (e por quê) |
+|---|---|---|
+| **decimal** em vez de binário | PC037: `f` e `count` | em `f`: `Long.toBinaryString(x)` → `Long.toString(x)`; em `count`: `int limit = 9;` (o `if (tight) limit = bits[pos];` fica) |
+| **soma dos dígitos = S** | `count`, `f`, `main` | (1) `diff` → `soma` e `S` vira parâmetro; (2) 1ª linha: `if (soma > S) return 0;`; (3) base `started && soma == S`; (4) chamada com `soma + d` (apague as linhas `newDiff`); (5) `nowStarted = started \|\| d != 0`; (6) memo **sem** `+ 70`: `[bits.length][S + 1][2]`; (7) `main` lê `a b S`. Trecho abaixo |
+| soma **divisível por K** | o trecho acima | guarde `soma % K`: chamada com `(soma + d) % K`, base `soma == 0`, memo `[len][K][2]`, **sem** o corte `soma > S` |
+| exatamente **k uns** em binário | o trecho acima | é a soma dos dígitos em binário: volte para `toBinaryString` e `limit = 1`, com `S = k` |
+| **sem dígitos vizinhos iguais** | PC037: `diff` → `last` | `last` = último dígito (0..9; **10** = ainda não começou). No laço: `if (started && d == last) continue;`; chamada com `nowStarted ? d : 10`; base `return started ? 1 : 0;`; memo `[len][11][2]` |
+| contar **zeros** (ou um dígito x) | PC037: o laço | conte o dígito só se `nowStarted` (zero à esquerda não existe no número) |
+| intervalo com `a = 0` | a `main` | `f` conta de 1 a x: se o 0 entra na resposta, some 1 à parte |
+
+**Trecho pronto — soma dos dígitos = S (substitui `count` e `f` do PC037):**
+```java
+// quantos números ainda dá para montar a partir de pos com soma dos dígitos = S
+static long count(int pos, int soma, boolean tight, boolean started,
+        int[] bits, long[][][] dp, int S){
+    if (soma > S) return 0;                         // passou de S: não tem volta
+    if (pos == bits.length){
+        if (started && soma == S) return 1;         // started: o número 0 não conta
+        return 0;
+    }
+    int s = 0;
+    if (started) s = 1;
+    if (!tight && dp[pos][soma][s] != -1) return dp[pos][soma][s];
+    int limit = 9;                                  // decimal
+    if (tight) limit = bits[pos];                   // não pode passar de x
+    long total = 0;
+    for (int d = 0; d <= limit; d++){
+        boolean nowStarted = started || d != 0;
+        total += count(pos + 1, soma + d, tight && d == limit, nowStarted, bits, dp, S);
+    }
+    if (!tight) dp[pos][soma][s] = total;
+    return total;
+}
+
+static long f(long x, int S){                       // quantos em [1, x]
+    if (x <= 0) return 0;
+    String digits = Long.toString(x);               // decimal (binário: toBinaryString)
+    int[] bits = new int[digits.length()];
+    for (int i = 0; i < bits.length; i++){
+        bits[i] = digits.charAt(i) - '0';
+    }
+    long[][][] dp = new long[bits.length][S + 1][2];
+    for (long[][] layer : dp){
+        for (long[] row : layer) Arrays.fill(row, -1);
+    }
+    return count(0, 0, true, false, bits, dp, S);
+}
+// main: lê a b S e imprime f(b, S) - f(a - 1, S)
+```
 
 ### M9 — BFS e flood fill em grid
-**Tema:** busca em largura num **mapa de caracteres**, sem pesos.  
 **Quando aparece:** menor número de passos; algo que **espalha** a partir de várias fontes; **contar regiões**, ilhas ou lagos; ciclos desenhados com `/` e `\`.  
 **Ideia:** cada célula é um nó com 4 vizinhos (`dx/dy`). BFS dá a distância em passos; flood fill marca uma região inteira.  
 **Base:** PC040 (passos, várias fontes) · PC038 (contar regiões) · PC042 (zoom 3×3, regiões fechadas).  
 **Não confundir com M10:** pergunte **o que é um nó?** Uma **célula** `(i, j)` do mapa → M9 (você anda de célula em célula: `S`, `E`, paredes). O **tabuleiro inteiro** muda a cada jogada → M10.
-| Variação | Base | O que mudar (linha por linha) |
-|---|---|---|
-| contar regiões de um tipo (ilhas `#`) | PC038 | no laço da `main`: `if (visited[i][j] \|\| grid[i][j] != '#') continue;` e `regions++` antes do `bfs` |
-| tamanho da **maior** região | PC038 | `bfs` devolve `int`: `size++` a cada `poll`; `maior = Math.max(maior, bfs(...))` |
-| menor nº de passos de `S` até `E` | PC040 | só a célula `S` entra na fila com distância 0; no laço `if (grid[ni][nj] == '#') continue;` resposta `distances[Ei][Ej]` (`-1` = impossível) |
-| várias fontes (fogo, nuvem) | PC040 | já é: todas as fontes entram na fila com 0 |
-| **8 direções** | todas | `dx = {1,1,1,0,0,-1,-1,-1}`, `dy = {1,0,-1,1,-1,1,0,-1}` e `k < 8` |
-| **lagos** (água que não toca a borda) | PC042 | no lugar de `blocked` use `grid[i][j] == '#'`; conte as regiões de `.` que terminam com `border == false` |
-| custo diferente por célula | PC044 | Dijkstra (M13), não BFS |
-| chave/porta, energia, "pode quebrar 1 parede" | PC040 | estado extra: `distances[i][j][e]` e a fila guarda `{i, j, e}` |
+| Variação | Base | Onde mexer | O que fazer (e por quê) |
+|---|---|---|---|
+| contar regiões de um tipo (ilhas `#`) | PC038 | laço da `main` | só comece a BFS em `#`: `if (visited[i][j] \|\| grid[i][j] != '#') continue;` e `regions++`. Trecho abaixo |
+| tamanho da **maior** região | PC038 | `bfs` | `bfs` devolve `int`: `size++` a cada `poll`. Trecho abaixo |
+| menor nº de passos de `S` até `E` | PC040 | leitura e laço | **uma** fonte (`S`) com distância 0; pule `#`; resposta `distances[E]` (`-1` = não chega). Trecho abaixo |
+| várias fontes (fogo, nuvem) | PC040 | — | já é: todas as fontes entram na fila com 0 antes do `while` |
+| **8 direções** | todas | `dx/dy` e `k < 4` | `dx = {1,1,1,0,0,-1,-1,-1}`, `dy = {1,0,-1,1,-1,1,0,-1}` e `k < 8` |
+| **lagos** (água que não toca a borda) | PC042 | `blocked` | `blocked[i][j]` = `grid[i][j] == '#'` (sem zoom); conte as regiões de `.` com `border == false` |
+| custo diferente por célula | PC044 | — | Dijkstra (M13), não BFS |
+| chave/porta, "pode quebrar 1 parede" | PC040 | estado | `distances[i][j][e]` e a fila guarda `{i, j, e}` (como o `used` do PC045) |
+
+**Trecho pronto — ilhas: `bfs` que devolve o tamanho (o resto do PC038 igual):**
+```java
+// PC038 com o bfs devolvendo o TAMANHO da região
+static int bfs(char[][] grid, boolean[][] visited, int i, int j){
+    int h = grid.length;
+    int w = grid[0].length;
+    int size = 0;
+    ArrayDeque<int[]> q = new ArrayDeque<>();
+    q.add(new int[]{i, j});
+    visited[i][j] = true;
+    while (!q.isEmpty()){
+        int[] current = q.poll();
+        size++;                                     // conta cada célula ao tirar
+        for (int k = 0; k < 4; k++){
+            int ni = current[0] + dx[k];
+            int nj = current[1] + dy[k];
+            if (ni < 0 || ni >= h || nj < 0 || nj >= w) continue;
+            if (visited[ni][nj] || grid[ni][nj] != grid[i][j]) continue;
+            visited[ni][nj] = true;
+            q.add(new int[]{ni, nj});
+        }
+    }
+    return size;
+}
+// main: for (i) for (j) { if (visited[i][j] || grid[i][j] != '#') continue;
+//                         regions++; biggest = Math.max(biggest, bfs(grid, visited, i, j)); }
+```
+
+**Trecho pronto — de S até E (a `main`; `dx/dy` da seção 1):**
+```java
+int r = Integer.parseInt(next());
+int c = Integer.parseInt(next());
+char[][] grid = new char[r][];
+int[][] distances = new int[r][c];
+ArrayDeque<int[]> q = new ArrayDeque<>();
+int endI = 0;
+int endJ = 0;
+for (int i = 0; i < r; i++){
+    grid[i] = next().toCharArray();
+    for (int j = 0; j < c; j++){
+        distances[i][j] = -1;                       // não alcançado
+        if (grid[i][j] == 'S'){                     // UMA fonte só (no PC040 eram as nuvens)
+            distances[i][j] = 0;
+            q.add(new int[]{i, j});
+        }
+        if (grid[i][j] == 'E'){
+            endI = i;
+            endJ = j;
+        }
+    }
+}
+while (!q.isEmpty()){
+    int[] current = q.poll();
+    for (int k = 0; k < 4; k++){
+        int ni = current[0] + dx[k];
+        int nj = current[1] + dy[k];
+        if (ni < 0 || ni >= r || nj < 0 || nj >= c) continue;
+        if (distances[ni][nj] != -1 || grid[ni][nj] == '#') continue;   // parede
+        distances[ni][nj] = distances[current[0]][current[1]] + 1;
+        q.add(new int[]{ni, nj});
+    }
+}
+out.println(distances[endI][endJ]);                 // -1 = não chega
+```
 
 ### M10 — BFS em estados (puzzles)
-**Tema:** BFS em que cada **nó é uma configuração** inteira, não uma célula.  
 **Quando aparece:** puzzle, tabuleiro, jarras, "menor número de movimentos para chegar à configuração X" e "imprima a sequência de movimentos".  
 **Ideia:** estado como `String`; cada operação gera um vizinho; `HashMap<String, String> visited` guarda o caminho. Testar as operações em ordem alfabética dá o caminho lexicograficamente menor.  
 **Base:** PC041 (Magic Squares).  
 **Não confundir com M9:** aqui cada nó é a **configuração inteira** (no PC041, a String `"12345678"` toda). Se você só anda por células de um mapa fixo, é M9.
-| Variação | O que mudar na base (linha por linha) |
-|---|---|
-| outras operações | PC041: troque as linhas que montam `a`, `b`, `c` e os 3 `if` (um por operação, **na ordem alfabética** das letras) |
-| só o **número** de movimentos | `HashMap<String, Integer> dist`; `dist.put(next, dist.get(s) + 1)` |
-| **jarras** / estado com números | estado `a + "," + b`; para ler: `String[] p = s.split(",")`; `Integer.parseInt(p[0])` |
-| configuração inicial diferente | troque o `"12345678"` (nas duas linhas) |
-| alvo **inalcançável** | depois do `while`: `if (!visited.containsKey(target)) out.println(-1);` |
+| Variação | Onde mexer | O que fazer (e por quê) |
+|---|---|---|
+| outras operações | PC041: `a`, `b`, `c` e os 3 `if` | uma `String` por operação e um `if` por operação, **na ordem alfabética** das letras (é o que dá a menor lexicográfica) |
+| só o **número** de movimentos | o `HashMap` | `HashMap<String, Integer>`: `dist.put(next, dist.get(s) + 1)` |
+| **jarras** / estado com números | o estado | estado `a + "," + b` e `split(",")` para ler. Trecho abaixo |
+| configuração inicial diferente | as 2 linhas do `"12345678"` | troque nas duas (`q.add` e `visited.put`) |
+| alvo **inalcançável** | depois do `while` | `if (!visited.containsKey(target)) out.println(-1);` |
+
+**Trecho pronto — jarras A e B, alvo T (a `main`):**
+```java
+int A = Integer.parseInt(next());
+int B = Integer.parseInt(next());
+int T = Integer.parseInt(next());
+HashMap<String, String> visited = new HashMap<>();  // estado "a,b" -> caminho
+ArrayDeque<String> q = new ArrayDeque<>();
+q.add("0,0");
+visited.put("0,0", "");
+String found = null;
+while (!q.isEmpty()){
+    String s = q.poll();
+    String[] parts = s.split(",");
+    int a = Integer.parseInt(parts[0]);
+    int b = Integer.parseInt(parts[1]);
+    if (a == T || b == T){
+        found = s;
+        break;
+    }
+    String path = visited.get(s);
+    int toB = Math.min(a, B - b);                   // quanto cabe despejar A -> B
+    int toA = Math.min(b, A - a);
+    String[] next = {A + "," + b, a + "," + B, 0 + "," + b, a + "," + 0,
+            (a - toB) + "," + (b + toB), (a + toA) + "," + (b - toA)};
+    String names = "abcdef";                        // na ordem: menor lexicográfica
+    for (int op = 0; op < 6; op++){
+        if (!visited.containsKey(next[op])){
+            visited.put(next[op], path + names.charAt(op));
+            q.add(next[op]);
+        }
+    }
+}
+if (found == null) out.println(-1);
+else {
+    out.println(visited.get(found).length());
+    out.println(visited.get(found));
+}
+```
 
 ### M11 — Ordenação topológica (Kahn)
-**Tema:** ordenar os nós de um grafo **dirigido sem ciclos** respeitando as setas.  
 **Quando aparece:** "a vem antes de b", pré-requisitos, dependências, descobrir uma ordem a partir de comparações (dicionário).  
 **Ideia:** conte as setas que chegam em cada nó (`count`). Repita: tire um nó com `count == 0` e diminua o `count` dos vizinhos. Com `PriorityQueue` sai a ordem lexicograficamente menor.  
 **Base:** PC039 (Rare Order, nós = **letras**) · `topoSort` na seção 8 (nós = **números 1..n**).  
@@ -362,72 +632,208 @@ static HashMap<Integer, ArrayList<int[]>> buildWithIds(int nRooms, ArrayList<Nod
 | maior caminho no DAG (nº de nós) | percorra `order`: `best[v] = max(best[v], best[u] + 1)` |
 
 ### M12 — Componentes fortemente conexas (Kosaraju)
-**Tema:** agrupar os nós em que **todos alcançam todos** e transformar o grafo num DAG.  
 **Quando aparece:** grafo **dirigido com ciclos**; "pode passar várias vezes"; coletar valores num caminho; "quantas estradas faltam para todos se alcançarem".  
 **Ideia:** Kosaraju: DFS empilhando ao terminar → DFS no grafo invertido na ordem da pilha → cada árvore é um SCC. Depois trate cada SCC como um nó (DP no DAG).  
 **Base:** PC043 (Coin Collector).
-| Variação | O que mudar na base (linha por linha) |
-|---|---|
-| quantos SCCs | imprima `nComp` |
-| quantas estradas **acrescentar** para todos se alcançarem | depois do `dag`: `hasIn[d] = true` e `hasOut[c] = true` para cada `c → d`; resposta `nComp == 1 ? 0 : max(#sem hasIn, #sem hasOut)` |
-| maior caminho em nº de salas | `coins[i] = 1` (sem ler moedas) |
-| "x é alcançado por todos" | exatamente **um** componente sem `hasOut` e `comp[x]` é ele |
-| salas **0..n-1** | os laços `for (u = 1; u <= nRooms; ...)` viram `u = 0; u < nRooms`; o `comp` continua começando em 1 (`++nComp`) |
+| Variação | Onde mexer | O que fazer (e por quê) |
+|---|---|---|
+| quantos SCCs | PC043 | imprima `nComp` (antes da DP) |
+| estradas a **acrescentar** para todos se alcançarem | depois do `dag` | conte componentes sem entrada e sem saída; resposta = o maior dos dois (0 se `nComp == 1`). Trecho abaixo |
+| maior caminho em nº de salas | `coins` | `coins[i] = 1` (não leia moedas) |
+| "x é alcançado por todos" | depois do `dag` | exatamente **um** componente sem `hasOut` e `comp[x]` é ele |
+| salas **0..n-1** | os `for (u = 1 ...)` | viram `for (u = 0; u < nRooms; u++)`; o `comp` continua começando em 1 (`++nComp`), porque 0 = "sem componente" |
+
+**Trecho pronto — estradas a acrescentar (depois do `dag` do PC043):**
+```java
+// depois de montar o dag do PC043:
+boolean[] hasIn = new boolean[nComp + 1];
+boolean[] hasOut = new boolean[nComp + 1];
+for (int c = 1; c <= nComp; c++){
+    for (int d : dag.get(c)){
+        hasOut[c] = true;
+        hasIn[d] = true;
+    }
+}
+int noIn = 0;                                       // componentes "fonte"
+int noOut = 0;                                      // componentes "sumidouro"
+for (int c = 1; c <= nComp; c++){
+    if (!hasIn[c]) noIn++;
+    if (!hasOut[c]) noOut++;
+}
+int toAdd = Math.max(noIn, noOut);
+if (nComp == 1) toAdd = 0;                          // já é fortemente conexo
+out.println(nComp + " " + toAdd);
+```
 
 ### M13 — Dijkstra (menor caminho com pesos ≥ 0)
-**Tema:** menor caminho com **pesos não negativos**, usando fila de prioridade.  
 **Quando aparece:** "menor custo/tempo/distância" com pesos diferentes; grid com custo por célula; "maximizar o menor valor do caminho" (gargalo); "pode usar K vezes um desconto".  
 **Ideia:** a fila tira sempre o nó de menor distância **total** desde o início; entrada com distância maior que a guardada é velha → `continue`. Orçamento K: o estado vira `(sala, usados)`.  
 **Base:** PC044 (grid) · PC045 (gargalo + K renovações) · `dijkstra` na seção 8 (grafo com `Node`).  
 **Não confundir com M4:** M13 precisa de um **grafo** (salas/cidades + estradas). Itens com peso e valor e uma capacidade W, sem caminho → M4.
-| Variação | Base | O que mudar (linha por linha) |
-|---|---|---|
-| grafo com `Node` (pesos nas **arestas**) | seção 8 | `long[] d = dijkstra(buildGraph(n, edges, false), 1, n);` `d[n] == Long.MAX_VALUE` → `-1` |
-| grid sem contar a célula inicial | PC044 | `distances[0][0] = 0` e `pq.add(new int[]{0, 0, 0})` |
-| **gargalo** sem renovações | PC045 | `k = 0`; ou o `widest`: PQ máxima e `Math.min(value, w)` |
-| salas **1..n** no PC045 | PC045 | `best = new int[nNodes + 1][k + 1]`, início `best[1][0]`, fila `{MAX, 1, 0}`, resposta em `best[nNodes]` (o `buildGraph` já serve) |
-| **soma** com até K arestas **grátis** | PC045 | `best` cheio de `Integer.MAX_VALUE`, `best[0][0] = 0` **e a fila começa com `{0, 0, 0}`** (não `MAX`: estoura no `+`); PQ **mínima** `Integer.compare(a[0], b[0])`; `if (value > best[node][used]) continue;` `keep = value + w` com `<`; 2ª transição `value + 0` com `used + 1`; resposta = **menor** `best[n-1][u]` |
-| K **descontos** (paga metade) | PC045 | como a linha acima, 2ª transição `value + w / 2` |
-| **contar** caminhos mínimos | seção 8 | no `dijkstra`: `cnt[start] = 1`; se `newDist < d`: `cnt[to] = cnt[node]`; se `==`: `cnt[to] = (cnt[to] + cnt[node]) % MOD` |
+| Variação | Base | Onde mexer | O que fazer (e por quê) |
+|---|---|---|---|
+| grafo com `Node` (peso na **aresta**) | seção 8 | — | `long[] d = dijkstra(buildGraph(n, edges, false), 1, n);` e `d[n] == Long.MAX_VALUE` → `-1` |
+| grid sem contar a célula inicial | PC044 | início | `distances[0][0] = 0` e `pq.add(new int[]{0, 0, 0})` |
+| **gargalo** sem renovações | PC045 | `k` | leia `k = 0` (só a 1ª transição); salas 1..n: veja a linha abaixo |
+| salas **1..n** | PC045 | `best`, início, resposta | `new int[nNodes + 1][k + 1]`, `best[1][0]`, fila `{..., 1, 0}`, resposta em `best[nNodes]` |
+| **soma** com até K estradas **grátis** | PC045 | **todo** `MIN/MAX`, a fila, o laço | vira problema de **menor**: troque os 3 lugares com `MIN/MAX` (`fill`, `best[início]`, fila), a fila vira mínima, `min` → `+`, `>` → `<`. Trecho abaixo (meu m1322) |
+| K **descontos** (paga metade) | trecho acima | 2ª transição | `int free = value + neighbor.weight / 2;` |
+| **contar** caminhos mínimos | seção 8 | `dijkstra` | `cnt[start] = 1`; caminho melhor herda `cnt[node]`; empate **soma**. Trecho abaixo |
+
+**Trecho pronto — SOMA com até k estradas grátis (troca o miolo da `main` do PC045):**
+```java
+// PC045 -> SOMA com até k estradas grátis. Salas 1..n (0..n-1: início 0, fim nNodes - 1)
+int[][] best = new int[nNodes + 1][k + 1];
+for (int[] row : best) Arrays.fill(row, Integer.MAX_VALUE);    // era MIN: quero o menor
+best[1][0] = 0;                                     // era MAX: no início não paguei nada
+PriorityQueue<int[]> queue =
+        new PriorityQueue<>((a, b) -> Integer.compare(a[0], b[0]));   // MÍNIMA (era b, a)
+queue.add(new int[]{0, 1, 0});                      // {custo, sala, grátis usados}; era MAX
+while (!queue.isEmpty()){
+    int[] current = queue.poll();
+    int value = current[0];
+    int node = current[1];
+    int used = current[2];
+    if (value > best[node][used]) continue;         // entrada velha (era <)
+    for (Node neighbor : graph.get(node)){
+        int keep = value + neighbor.weight;         // paga a estrada (era Math.min)
+        if (keep < best[neighbor.to][used]){        // era >
+            best[neighbor.to][used] = keep;
+            queue.add(new int[]{keep, neighbor.to, used});
+        }
+        if (used < k){
+            int free = value;                       // estrada grátis: não soma nada
+            if (free < best[neighbor.to][used + 1]){
+                best[neighbor.to][used + 1] = free;
+                queue.add(new int[]{free, neighbor.to, used + 1});
+            }
+        }
+    }
+}
+int answer = Integer.MAX_VALUE;
+for (int u = 0; u <= k; u++){
+    answer = Math.min(answer, best[nNodes][u]);    // até k: olha todas as camadas
+}
+if (answer == Integer.MAX_VALUE) answer = -1;       // não chega
+out.println(answer);
+```
+
+**Trecho pronto — contar caminhos mínimos:**
+```java
+// dijkstra da seção 8 + cnt[v] = quantos caminhos mínimos chegam em v
+long[] distances = new long[nRooms + 1];
+long[] cnt = new long[nRooms + 1];
+Arrays.fill(distances, Long.MAX_VALUE);
+distances[start] = 0;
+cnt[start] = 1;
+PriorityQueue<long[]> pq = new PriorityQueue<>((a, b) -> Long.compare(a[0], b[0]));
+pq.add(new long[]{0, start});
+while (!pq.isEmpty()){
+    long[] current = pq.poll();
+    int node = (int) current[1];
+    if (current[0] > distances[node]) continue;
+    for (Node edge : graph.get(node)){
+        long newDist = current[0] + edge.weight;
+        if (newDist < distances[edge.to]){          // caminho MELHOR: herda a contagem
+            distances[edge.to] = newDist;
+            cnt[edge.to] = cnt[node];
+            pq.add(new long[]{newDist, edge.to});
+        }
+        else if (newDist == distances[edge.to]){    // EMPATE: soma a contagem
+            cnt[edge.to] = (cnt[edge.to] + cnt[node]) % MOD;
+        }
+    }
+}
+```
 
 ### M14 — Bellman-Ford (pesos negativos e ciclos)
-**Tema:** menor/maior caminho quando há pesos **negativos**, detectando ciclos que deixam o valor infinito.  
 **Quando aparece:** pontuação que pode ser negativa; "arbitrariamente grande/pequeno", imprima `-1`; "pode passar várias vezes".  
 **Ideia:** relaxe **todas** as arestas `n - 1` vezes. Na rodada extra, quem ainda melhora está num ciclo: faça uma BFS a partir desses nós e veja se chega ao destino.  
 **Base:** PC046 (High Score).
-| Variação | O que mudar na base (linha por linha) |
-|---|---|
-| **mínimo**, `-1` se arbitrariamente pequeno | PC046: `Long.MIN_VALUE` → `Long.MAX_VALUE` (no `fill` e nos 2 testes `!=`); `Math.max` → `Math.min`; detecção `distances[edge.to] > distances[edge.from] + edge.weight` |
-| só "existe ciclo?" (alcançável de 1) | depois da rodada extra: `queue.isEmpty()` → não existe |
-| salas **0..n-1** | `distances[0] = 0`; resposta `visited[n - 1]` / `distances[n - 1]` (o `buildNeighbors` já serve) |
-| estradas **não dirigidas** | depois do `readEdges`, para cada `edge` acrescente `new Node(edge.to, edge.from, edge.weight)`. Cuidado: estrada negativa não dirigida já é ciclo negativo |
+| Variação | Onde mexer | O que fazer (e por quê) |
+|---|---|---|
+| **mínimo**, `-1` se arbitrariamente pequeno | PC046: 5 lugares | `MIN` → `MAX` (no `fill` e nos 2 `!=`), `Math.max` → `Math.min`, e o `<` da detecção vira `>` (agora quem ainda melhora está num ciclo **negativo**). Trecho abaixo |
+| só "existe ciclo?" (alcançável de 1) | depois da rodada extra | `queue.isEmpty()` → não existe |
+| salas **0..n-1** | início e resposta | `distances[0] = 0`; resposta `visited[n - 1]` / `distances[n - 1]` (o `buildNeighbors` já serve) |
+| estradas **não dirigidas** | depois do `readEdges` | para cada `edge`, acrescente `new Node(edge.to, edge.from, edge.weight)`. Atenção: estrada negativa não dirigida já é ciclo negativo |
+
+**Trecho pronto — Bellman-Ford do MÍNIMO (só o que muda no PC046):**
+```java
+// PC046 para o MENOR score; -1 se ele puder ser arbitrariamente pequeno
+long[] distances = new long[nRooms + 1];
+Arrays.fill(distances, Long.MAX_VALUE);             // era MIN: MAX = não alcançado
+distances[1] = 0;
+for (int i = 0; i < nRooms - 1; i++){
+    for (Node edge : edges){
+        if (distances[edge.from] != Long.MAX_VALUE){                  // era MIN
+            distances[edge.to] = Math.min(distances[edge.to],         // era max
+                    distances[edge.from] + edge.weight);
+        }
+    }
+}
+HashMap<Integer, HashSet<Integer>> map = buildNeighbors(nRooms, edges, true, false);
+ArrayDeque<Integer> queue = new ArrayDeque<>();
+for (Node edge : edges){
+    if (distances[edge.from] != Long.MAX_VALUE){                      // era MIN
+        if (distances[edge.to] > distances[edge.from] + edge.weight){ // era <
+            queue.add(edge.to);                     // ainda melhora: ciclo NEGATIVO
+        }
+    }
+}
+// ... a BFS com visited e o "if (visited[nRooms]) -1" ficam iguais ao PC046
+```
 
 ### M15 — Fluxo máximo e emparelhamento
-**Tema:** fluxo máximo (Dinic) numa rede com **fonte** e **sumidouro**.  
 **Quando aparece:** emparelhar pessoas com coisas; "todos recebem um"; capacidades; caminhos que não repetem arestas.  
 **Ideia:** fonte → lado esquerdo (cap 1) → lado direito (cap 1 nos pares permitidos) → sumidouro (cap 1). Fluxo máximo = número de pares.  
 **Base:** PC047 (Book Club).
-| Variação | O que mudar na base (linha por linha) |
-|---|---|
-| **quantos pares** no máximo | PC047: imprima `flow` no lugar do `YES/NO` |
-| lados de tamanhos diferentes (`W` e `J`) | nós `0..W-1` trabalhadores, `W..W+J-1` tarefas, `source = W + J`, `sink = W + J + 1`; leitura 1-based → `-1` |
-| cada um pode pegar **c** itens | `mf.addEdge(source, i, c[i])` (e/ou `mf.addEdge(W + j, sink, cap[j])`) |
-| capacidades nas **arestas** | `mf.addEdge(u, v, cap)` com o valor lido |
-| caminhos de 1 a n **sem repetir estrada** | grafo original com cap 1 (`source = 1`, `sink = n`); não dirigida: `addEdge(u, v, 1)` e `addEdge(v, u, 1)` |
-| capacidade no **nó** | divida `v` em `v` (entrada) e `v + n` (saída): `addEdge(v, v + n, cap)`; as arestas saem de `u + n` e chegam em `v` |
+| Variação | Onde mexer | O que fazer (e por quê) |
+|---|---|---|
+| **quantos pares** no máximo | PC047: o fim | imprima `mf.getMaxFlow()` no lugar do `YES/NO` |
+| lados de tamanhos diferentes (`W` e `J`) | numeração dos nós | `0..W-1` de um lado, `W..W+J-1` do outro, fonte `W + J`, sumidouro `W + J + 1`; leitura 1-based → `- 1`. Trecho abaixo |
+| cada um pode pegar **c** itens | `addEdge(source, ...)` | `mf.addEdge(source, i, c[i])` (e/ou `mf.addEdge(W + j, sink, cap[j])` para o outro lado) |
+| capacidades nas **arestas** | `addEdge` dos pares | `mf.addEdge(u, v, cap)` com o valor lido |
+| caminhos de 1 a n **sem repetir estrada** | o grafo inteiro | `source = 1`, `sink = n`, cap 1 em cada estrada; não dirigida: `addEdge(u, v, 1)` **e** `addEdge(v, u, 1)` |
+| capacidade no **nó** | divida o nó | `v` (entrada) e `v + n` (saída) com `addEdge(v, v + n, cap)`; as arestas saem de `u + n` e chegam em `v` |
+
+**Trecho pronto — W trabalhadores × J tarefas (a `main`; `MaxFlow` do PC047):**
+```java
+// W trabalhadores, J tarefas (lidos a partir de 1), m pares "w j"
+int W = Integer.parseInt(next());
+int J = Integer.parseInt(next());
+int m = Integer.parseInt(next());
+// 0..W-1 : trabalhadores
+// W..W+J-1 : tarefas
+// W+J, W+J+1 : fonte e sumidouro
+int source = W + J;
+int sink = W + J + 1;
+MaxFlow mf = new MaxFlow(W + J + 2, source, sink);
+for (int i = 0; i < W; i++){
+    int cap = 1;
+    if (withCap) cap = Integer.parseInt(next());    // "cada um faz até cap": lê a capacidade
+    mf.addEdge(source, i, cap);
+}
+for (int j = 0; j < J; j++){
+    mf.addEdge(W + j, sink, 1);                     // cada tarefa feita uma vez
+}
+ArrayList<Node> edges = readEdges(m, false);
+for (Node edge : edges){
+    mf.addEdge(edge.from - 1, W + edge.to - 1, 1);  // 1-based -> 0-based
+}
+out.println(mf.getMaxFlow());                       // quantos pares
+```
 
 ### M16 — Árvore geradora mínima (Kruskal)
-**Tema:** ligar **todos** os nós com o menor custo total, sem ciclos.  
 **Quando aparece:** "conectar todas as cidades/casas com custo mínimo", cabos, estradas; "aresta em toda/alguma MST".  
 **Ideia:** ordene as arestas por peso e aceite cada uma que liga dois grupos diferentes (`UnionFind`).  
 **Base:** `UnionFind` + `kruskal` na seção 8 (não há PC desse tema na lista).
-| Variação | O que mudar na base (linha por linha) |
-|---|---|
-| custo mínimo para ligar tudo | `kruskal(n, edges)`; `-1` → `IMPOSSIBLE` |
-| árvore **máxima** | no `sort`: `Integer.compare(b.weight, a.weight)` |
-| alguns cabos **já existem** | antes do laço: `uf.union` dos existentes e `count++` para cada um que uniu |
-| quantos componentes | `n - (nº de union que devolveram true)` |
-| aresta em toda / alguma / nenhuma MST (CF 160D) | grupos de **peso igual**; ponte no grafo dos componentes → "any" |
+| Variação | Onde mexer | O que fazer (e por quê) |
+|---|---|---|
+| custo mínimo para ligar tudo | — | `long r = kruskal(n, edges);` e `r == -1` → `IMPOSSIBLE` |
+| árvore **máxima** | `kruskal`: o `sort` | `Integer.compare(b.weight, a.weight)` |
+| alguns cabos **já existem** | `kruskal`: antes do laço | `uf.union(a, b)` para cada cabo existente e `count++` se devolveu `true` (eles não somam custo) |
+| quantos componentes | `kruskal` | `n - (número de union que devolveram true)` |
+| aresta em toda / alguma / nenhuma MST (CF 160D) | — | processe por grupos de **peso igual**; aresta entre o mesmo componente → "none"; ponte no grafo dos componentes → "any"; resto → "at least one" |
 
 ### Nada parecido? Fluxograma (30 s)
 1. Estados se repetem? → **DP**: escreva o estado em palavras, a transição e a base.
