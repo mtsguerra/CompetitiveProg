@@ -1,6 +1,6 @@
 # Gera o PDF de impressão a partir do markdown.
 # Uso: python3 gerar_pdf.py CHEATSHEET.md CHEATSHEET.pdf 9.6 8.8 "CHEATSHEET Contest #2 (CC3032)"
-#      (tamanho do texto, tamanho do código; com 9.6 / 8.8 dá 24 páginas A4)
+#      (tamanho do texto, tamanho do código; com 9.6 / 8.8 dá 25 páginas A4; 9.1 / 8.4 dá 24)
 import re, sys
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
@@ -56,7 +56,7 @@ def table(rows, width):
     head = [c.strip() for c in rows[0].strip().strip('|').split('|')]
     body = []
     for r in rows[2:]:
-        cells = [c.strip() for c in re.split(r'(?<!\\)\|', r.strip().strip('|'))]
+        cells = [c.strip().replace('\\|', '|') for c in re.split(r'(?<!\\)\|', r.strip().strip('|'))]
         body.append(cells)
     n = len(head)
     data = [[Paragraph(inline(h), st['th']) for h in head]]
@@ -65,7 +65,7 @@ def table(rows, width):
         data.append([Paragraph(inline(c), st['td']) for c in r])
     # column widths proportional to text length (capped)
     lens = [max(len(head[i]), *[len(r[i]) if i < len(r) else 0 for r in body]) for i in range(n)]
-    lens = [min(max(l, 6), 70) for l in lens]
+    lens = [min(max(l, 9), 70) for l in lens]          # coluna curta (ex.: PC038) não quebra
     tot = sum(lens)
     cw = [width * l / tot for l in lens]
     t = Table(data, colWidths=cw, repeatRows=1)

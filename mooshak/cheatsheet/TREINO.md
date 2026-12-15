@@ -750,7 +750,7 @@ second
 63
 55252
 ```
-**Mude:** linhas "decimal" e "soma dos dígitos" do M8.
+**Mude:** linha "decimal" do M8 e depois os 7 passos da linha "soma dos dígitos = S" (na ordem).
 
 #### 8.2 Sem dígitos vizinhos iguais `★★` — 20 min
 `T` casos `a b` (`a ≥ 1`): quantos inteiros em `[a, b]` **não** têm dois dígitos vizinhos iguais?
