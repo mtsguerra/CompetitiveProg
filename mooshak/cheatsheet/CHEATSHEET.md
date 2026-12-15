@@ -386,7 +386,7 @@ static HashMap<Integer, ArrayList<int[]>> buildWithIds(int nRooms, ArrayList<Nod
 | grid sem contar a célula inicial | PC044 | `distances[0][0] = 0` e `pq.add(new int[]{0, 0, 0})` |
 | **gargalo** sem renovações | PC045 | `k = 0`; ou o `widest`: PQ máxima e `Math.min(value, w)` |
 | salas **1..n** no PC045 | PC045 | `best = new int[nNodes + 1][k + 1]`, início `best[1][0]`, fila `{MAX, 1, 0}`, resposta em `best[nNodes]` (o `buildGraph` já serve) |
-| **soma** com até K arestas **grátis** | PC045 | `best` cheio de `Integer.MAX_VALUE`, `best[0][0] = 0`; PQ **mínima** `Integer.compare(a[0], b[0])`; `if (value > best[node][used]) continue;` `keep = value + w` com `<`; 2ª transição `value + 0` com `used + 1`; resposta = **menor** `best[n-1][u]` |
+| **soma** com até K arestas **grátis** | PC045 | `best` cheio de `Integer.MAX_VALUE`, `best[0][0] = 0` **e a fila começa com `{0, 0, 0}`** (não `MAX`: estoura no `+`); PQ **mínima** `Integer.compare(a[0], b[0])`; `if (value > best[node][used]) continue;` `keep = value + w` com `<`; 2ª transição `value + 0` com `used + 1`; resposta = **menor** `best[n-1][u]` |
 | K **descontos** (paga metade) | PC045 | como a linha acima, 2ª transição `value + w / 2` |
 | **contar** caminhos mínimos | seção 8 | no `dijkstra`: `cnt[start] = 1`; se `newDist < d`: `cnt[to] = cnt[node]`; se `==`: `cnt[to] = (cnt[to] + cnt[node]) % MOD` |
 
