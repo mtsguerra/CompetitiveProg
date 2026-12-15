@@ -176,10 +176,10 @@ static HashMap<Integer, ArrayList<int[]>> buildWithIds(int nRooms, ArrayList<Nod
 | Par | Pergunta que decide |
 |---|---|
 | M1 × M2 | **quantas sequências?** duas → M1 · uma fila que junta/corta → M2 |
-| M9 × M10 | **o que é um nó?** célula de um mapa fixo → M9 · tabuleiro inteiro que muda → M10 |
+| M9 × M10 | **o nó é só uma célula (l, c)?** → M9 (S, E, paredes) · tem algo a mais (litros, chave) → M10 |
 | M4 × M13 | **tem grafo?** salas + estradas → M13 · só itens + capacidade → M4 |
 | M3 × M5 | **tamanho ou contagem?** a maior → M3 · quantas → M5 |
-| M5 × M8 | **tem intervalo `[a, b]` de números?** sim → M8 · sequências livres → M5 |
+| M5 × M8 | **tem limite a, b?** inteiros em [a, b] → M8 · strings de tamanho n → M5 |
 
 ---
 
