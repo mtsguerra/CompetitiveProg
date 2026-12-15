@@ -19,13 +19,23 @@ O método completo está no `TREINO.md`, seção B. Os números abaixo são exer
 
 Se só tiver ~1h30: C → 2.1 → 13.1 → 9.1 → reler a seção 9.
 
-## Amanhã de manhã (~2–3 h)
-1. 10 min: refazer o `TREINO` **C** sem olhar as respostas.
-2. **Simulado S2** (`TREINO` seção E): 3.4, 5.1, 11.1, 14.1 em 1h30, só com a folha impressa.
-3. 30 min: corrigir e anotar **na folha** a linha que faltou em cada erro.
-4. **Imprimir o `CHEATSHEET.pdf`**: 25 páginas A4 (o limite), já no tamanho certo (escala 100%,
-   "tamanho real", sem "ajustar à página"). Não há folga: não acrescente nada sem diminuir a fonte.
-   Se editar o `.md`, gere o PDF de novo: `python3 gerar_pdf.py CHEATSHEET.md CHEATSHEET.pdf 9.2 8.5 "CHEATSHEET Contest #2 (CC3032)"`.
+## Dia da prova (15/12): 13:15 → 16:00
+| Hora | O quê | Regra |
+|---|---|---|
+| 13:15–13:35 | **Imprimir o `CHEATSHEET.pdf`** (25 págs, escala 100%). Conferir se nenhuma página saiu cortada e grampear | primeiro, porque impressora falha |
+| 13:35–13:50 | `TREINO` **C** sem olhar a **F** (ontem: 9/16). Errou → escreva à mão, no topo da pág. da seção 2, a pista que faltou | o passo que mais pontua |
+| 13:50–14:10 | **9.2** (M9 grid), **só com o papel** | o tema mais provável |
+| 14:10–14:30 | **14.1** (Bellman-Ford): copiar o PC046 e trocar as linhas do trecho "era MIN/era max" | o único modelo de Grafos II que você ainda não fez |
+| 14:30–14:40 | `m221`: arrumar só a leitura (`L c`, c posições). O resto já está certo | M2 fechado em 10 min |
+| 14:40–15:20 | **Almoço e pausa, sem tela** | cabeça descansada vale mais que um exercício |
+| 15:20–15:40 | Reler a seção **0** (estratégia) e a **9** (bugs). Passar a seção 3 em diagonal, só os "Não confundir" | nada novo |
+| 15:40–16:00 | Abrir o IDE com o esqueleto (seção 1) num arquivo vazio. Folha, caneta, água | entrar já pronto |
 
-## Antes da prova
-Nada novo depois do almoço. Só reler a seção 0 (estratégia) e a seção 3 em diagonal.
+**Se travar em um exercício do treino:** 20 min e passa. Hoje não é dia de resolver tudo, é de
+chegar com o ciclo automático.
+
+### Na prova (16:00–19:30)
+1. **15 min:** ler os 5 e escrever `M?` ao lado de cada um (seção 2). Ordenar do mais fácil ao mais difícil.
+2. Pontuação parcial: se a solução certa não sai, mande **força bruta** para os casos pequenos e depois melhore.
+3. **30 min travado → próximo problema.** Volte com o tempo que sobrar.
+4. Antes de cada envio, testar o exemplo **e** um caso de borda (n = 1, sem caminho → -1, resposta que estoura `int` → `long`).
